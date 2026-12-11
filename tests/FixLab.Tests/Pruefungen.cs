@@ -29,6 +29,14 @@ public static class Pruefungen
                 Soll(e.Behoben && e.Richtig && e.Punkte == 100 && e.Sterne == 3, name + $": Bewertung {e.Punkte}");
             }
 
+        foreach (var t in Tickets.Alle)
+            foreach (var u in t.Ursachen)
+            {
+                Soll(u.Anleitung.Length > 20, $"{t.Id}/{u.Id}: Lösungsanleitung fehlt");
+                Soll(!t.Dringend || !string.IsNullOrWhiteSpace(u.Workaround), $"{t.Id}/{u.Id}: dringender Fall ohne Workaround");
+            }
+        Soll(Tickets.Alle.Count >= 23, "zu wenige Fälle");
+
         var dns = Sitzung.Zufaellig(Tickets.Alle[3], new Random(1));
         var d = new Sitzung(Tickets.Alle[3], 0);
         Soll(Text(d, "ping 192.168.178.1").Contains("Verloren = 0"), "DNS-Fall: Router nicht erreichbar");

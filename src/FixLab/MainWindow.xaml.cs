@@ -54,7 +54,7 @@ public partial class MainWindow : Window
         DetailName.Text = "Noch kein Teil gewählt";
         DetailAktionen.Children.Clear();
         DetailText.Text = "";
-        TicketKopf.Text = $"AUFTRAG {t.Id[1..]} · {t.Stufe.ToUpperInvariant()} · {t.Melder}";
+        TicketKopf.Text = $"AUFTRAG {t.Id[1..]} · {t.Stufe.ToUpperInvariant()}{(t.Dringend ? " · DRINGEND" : "")} · {t.Melder}";
         TicketTitel.Text = t.Titel;
         TicketText.Text = t.Text;
         TicketZiel.Text = "Ziel: " + t.Ziel;
@@ -310,7 +310,38 @@ public partial class MainWindow : Window
         fortschritt.Merken(sitzung.Ticket.Id, ergebnis.Punkte);
         ListeZeichnen();
         Status.Foreground = B("Gruen");
-        Status.Text = $"{new string('★', ergebnis.Sterne)}{new string('☆', 3 - ergebnis.Sterne)}  {ergebnis.Punkte} Punkte. " + ergebnis.Text.Replace("\n", " ");
+        Status.Text = $"{new string('★', ergebnis.Sterne)}{new string('☆', 3 - ergebnis.Sterne)}  {ergebnis.Punkte} Punkte. Auswertung mit Anleitung und Workaround ist geöffnet.";
+        AuswertungZeigen(ergebnis);
+    }
+
+    /// <summary>Auswertung nach dem Dokumentieren: Bewertung, Workaround für dringende Fälle und die Lösungsanleitung.</summary>
+    void AuswertungZeigen(Ergebnis ergebnis)
+    {
+        var fenster = new Window
+        {
+            Title = "Auswertung", Owner = this, Width = 560, Height = 620, MinHeight = 360, ResizeMode = ResizeMode.CanResize,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = B("Panel"), Foreground = B("TextHell"),
+            FontFamily = FontFamily, ShowInTaskbar = false
+        };
+        var raster = new Grid { Margin = new Thickness(18) };
+        raster.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        raster.RowDefinitions.Add(new RowDefinition());
+        raster.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        raster.Children.Add(new TextBlock
+        {
+            Text = $"{new string('★', ergebnis.Sterne)}{new string('☆', 3 - ergebnis.Sterne)}   {ergebnis.Punkte} Punkte", FontSize = 20, FontWeight = FontWeights.Bold,
+            Foreground = B("Gruen"), Margin = new Thickness(0, 0, 0, 12)
+        });
+        var text = new TextBlock { Text = ergebnis.Text, TextWrapping = TextWrapping.Wrap, FontSize = 13, LineHeight = 20 };
+        var scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = text };
+        Grid.SetRow(scroll, 1);
+        raster.Children.Add(scroll);
+        var ok = new Button { Style = (Style)FindResource("AkzentKnopf"), Content = "Schließen", HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0), IsDefault = true, IsCancel = true };
+        ok.Click += (_, _) => fenster.Close();
+        Grid.SetRow(ok, 2);
+        raster.Children.Add(ok);
+        fenster.Content = raster;
+        fenster.ShowDialog();
     }
 
     (Window, ListBox, Button) Abschlussfenster()
