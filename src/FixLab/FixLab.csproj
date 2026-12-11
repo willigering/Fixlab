@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>FixLab</RootNamespace>
+    <AssemblyName>FixLab</AssemblyName>
+    <ApplicationIcon>Ressourcen\app.ico</ApplicationIcon>
+    <Version>1.0.0</Version>
+    <Product>FixLab – Die interaktive Fehlerwerkstatt</Product>
+    <Title>FixLab</Title>
+    <Authors>Willi Gering</Authors>
+    <Company>Gering Digital</Company>
+    <Copyright>Copyright (c) 2026 Willi Gering, Gering Digital</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <Description>FixLab – simulierte Hardware- und Netzwerkstörungen beheben</Description>
+    <SatelliteResourceLanguages>de</SatelliteResourceLanguages>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\FixLab.Engine\FixLab.Engine.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="Ressourcen\app.ico" />
+    <Resource Include="Ressourcen\Schrift\*.ttf" />
+  </ItemGroup>
+</Project>

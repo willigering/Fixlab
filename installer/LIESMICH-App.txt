@@ -1,0 +1,24 @@
+FixLab - Die interaktive Fehlerwerkstatt
+Version 1.0.0 · Entwickelt von Willi Gering · Gering Digital
+
+1. Diesen Ordner entpacken (nicht direkt aus der ZIP starten).
+2. FixLab.exe doppelklicken.
+3. Falls Windows SmartScreen warnt: Prüfe Downloadquelle und SHA-256-Prüfsumme.
+   Die Anwendung ist derzeit nicht digital signiert. Sicherheitswarnungen nicht ungeprüft umgehen.
+
+So geht ein Ticket: Meldung lesen, Arbeitsplatz prüfen (Teile anklicken) oder im Terminal
+nachsehen, reparieren, "Ticket abschließen" und die Ursache dokumentieren. Die Ursache wird bei
+jedem Start neu ausgelost. Punktabzug gibt es für unnötig gekaufte Teile, Hinweise und
+Reparieren ohne vorherige Prüfung.
+
+Terminal: "hilfe" zeigt alle Befehle, Pfeil hoch/runter blättert im Verlauf, Tab ergänzt.
+Fortschritt: %AppData%\FixLab\fortschritt.json
+Mit der DEV Suite kann der Lernstand in einem gemeinsamen Ordner liegen (z. B. OneDrive).
+
+Sicherheit: Alle Störungen und Befehle sind simuliert. FixLab führt nichts auf deinem echten
+Windows aus und ändert keine Netzwerk- oder Geräteeinstellungen.
+KI-Hilfe wird nur auf deinen Klick gesendet. Datenschutz: https://geringdigital.de/datenschutz.php
+
+© 2026 Willi Gering, Gering Digital
+FixLab steht unter der MIT-Lizenz (siehe LICENSE).
+Lizenzen der mitgelieferten Komponenten Dritter (JetBrains Mono, .NET): siehe THIRD-PARTY-NOTICES.txt.

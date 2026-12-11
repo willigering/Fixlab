@@ -1,0 +1,5 @@
+FixLab 1.0.0
+
+- Erste Version: 9 Tickets rund um Hardware und Netzwerk
+- Terminal mit nachgebildeten Windows-Befehlen
+- KI-Chat über das Codewort „chiquita“
