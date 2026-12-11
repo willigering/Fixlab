@@ -19,11 +19,15 @@ public partial class MainWindow : Window
     Teil gewaehlt;
     bool laeuft;
     int lauf;   // zählt Ticketwechsel, damit alte Terminalausgaben abbrechen
+    int minuten, befehle;
+    readonly HashSet<string> geprueft = new(), verdacht = new(), bearbeitet = new();
+    static readonly string[] Schritte = { "1 Problem erfassen", "2 Ursache vermuten", "3 Testen", "4 Plan", "5 Beheben", "6 Prüfen und notieren" };
 
     public MainWindow()
     {
         InitializeComponent();
         Eingabe.PreviewKeyDown += Eingabe_Taste;
+        PreviewKeyDown += Fenster_Taste;
         ChiquitaChat.Anbinden(TerminalKarte, () => new ChiquitaKontext("FixLab", "", Ausgabe.Text,
             $"Simulierte Störung. Ticket: {sitzung.Ticket.Titel}. {sitzung.Ticket.Text}\nMonitor: {sitzung.Zustand.Bildschirm()}\n"
             + string.Join("\n", sitzung.Protokoll)));
@@ -44,15 +48,20 @@ public partial class MainWindow : Window
         laeuft = false;
         gewaehlt = null;
         var t = sitzung.Ticket;
-        TicketKopf.Text = $"TICKET {t.Id[1..]} · {t.Stufe.ToUpperInvariant()} · {t.Melder}";
+        minuten = 0; befehle = 0;
+        geprueft.Clear(); verdacht.Clear(); bearbeitet.Clear();
+        BefundListe.Children.Clear();
+        DetailName.Text = "Noch kein Teil gewählt";
+        DetailAktionen.Children.Clear();
+        DetailText.Text = "";
+        TicketKopf.Text = $"AUFTRAG {t.Id[1..]} · {t.Stufe.ToUpperInvariant()} · {t.Melder}";
         TicketTitel.Text = t.Titel;
         TicketText.Text = t.Text;
         TicketZiel.Text = "Ziel: " + t.Ziel;
-        Detail.Visibility = Visibility.Collapsed;
         Ausgabe.Clear();
         Eingabe.Clear();
         Status.Foreground = B("TextMittel");
-        Status.Text = "Prüfe zuerst, repariere dann. Klick auf ein Teil oder nutze das Terminal.";
+        Status.Text = "Prüfe zuerst, repariere dann. Wähle ein Teil in der Werkbank. Das Terminal öffnest du mit Strg+T.";
         Mitte.ScrollToTop();
         ListeZeichnen();
         TeileZeichnen();
@@ -61,37 +70,82 @@ public partial class MainWindow : Window
 
     void ListeZeichnen()
     {
-        TicketListe.Children.Clear();
+        Gesamtstand.Text = $"{fortschritt.Beste.Count} von {Tickets.Alle.Count} gelöst";
+        AuftraegeKnopf.Content = $"Auftrag {Array.IndexOf(Tickets.Alle.ToArray(), sitzung.Ticket) + 1} von {Tickets.Alle.Count} ▾";
+    }
+
+    void Auftraege_Click(object sender, RoutedEventArgs e)
+    {
+        var menue = new ContextMenu { PlacementTarget = AuftraegeKnopf, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom, MinWidth = 320 };
         foreach (var t in Tickets.Alle)
         {
             int punkte = fortschritt.Beste.GetValueOrDefault(t.Id, -1);
             string sterne = punkte < 0 ? "☆☆☆" : punkte >= 90 ? "★★★" : punkte >= 70 ? "★★☆" : "★☆☆";
-            var inhalt = new StackPanel();
-            inhalt.Children.Add(new TextBlock { Text = t.Titel, TextWrapping = TextWrapping.Wrap });
-            inhalt.Children.Add(new TextBlock { Text = $"{sterne}  {t.Stufe}", FontSize = 10.5, Foreground = B(punkte < 0 ? "TextGedimmt" : "Akzent"), Margin = new Thickness(0, 2, 0, 0) });
-            var k = new Button { Style = (Style)FindResource("Knopf"), Content = inhalt, Margin = new Thickness(0, 0, 0, 6), HorizontalContentAlignment = HorizontalAlignment.Left };
-            if (t == sitzung.Ticket) { k.BorderBrush = B("Akzent"); k.Background = B("AkzentHintergrund"); }
+            var eintrag = new MenuItem { Header = $"{sterne}  {t.Titel}  ·  {t.Stufe}", IsChecked = t == sitzung.Ticket };
             var ticket = t;
-            k.Click += (_, _) => Starten(ticket);
-            TicketListe.Children.Add(k);
+            eintrag.Click += (_, _) => Starten(ticket);
+            menue.Items.Add(eintrag);
         }
-        Gesamtstand.Text = $"{fortschritt.Beste.Count} von {Tickets.Alle.Count} Tickets gelöst";
+        menue.IsOpen = true;
     }
+
+    string Zustandsname(Teil t) => bearbeitet.Contains(t.Id) ? "✓ bearbeitet" : verdacht.Contains(t.Id) ? "! Verdacht" : geprueft.Contains(t.Id) ? "✓ geprüft" : "ungeprüft";
+    Brush Zustandsfarbe(Teil t) => B(bearbeitet.Contains(t.Id) ? "Gruen" : verdacht.Contains(t.Id) ? "Gelb" : geprueft.Contains(t.Id) ? "Akzent" : "TextGedimmt");
 
     void TeileZeichnen()
     {
         Teileflaeche.Children.Clear();
-        foreach (var teil in Teile.Alle)
+        foreach (var gruppe in Teile.Alle.GroupBy(t => t.Bereich))
         {
-            var inhalt = new StackPanel();
-            inhalt.Children.Add(new TextBlock { Text = teil.Bereich.ToUpperInvariant(), FontSize = 9.5, Foreground = B("TextGedimmt") });
-            inhalt.Children.Add(new TextBlock { Text = teil.Name, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 3, 0, 0) });
-            var k = new Button { Style = (Style)FindResource("Knopf"), Content = inhalt, Width = 158, Height = 62, HorizontalContentAlignment = HorizontalAlignment.Left };
-            if (teil == gewaehlt) { k.BorderBrush = B("Akzent"); k.Background = B("AkzentHintergrund"); }
-            var t = teil;
-            k.Click += (_, _) => Waehlen(t);
-            Teileflaeche.Children.Add(k);
+            Teileflaeche.Children.Add(new TextBlock { Text = gruppe.Key.ToUpperInvariant(), Foreground = B("TextGedimmt"), FontSize = 11, Margin = new Thickness(0, 14, 0, 6) });
+            var reihe = new WrapPanel();
+            foreach (var teil in gruppe)
+            {
+                var inhalt = new StackPanel();
+                inhalt.Children.Add(new TextBlock { Text = teil.Name, TextWrapping = TextWrapping.Wrap, FontWeight = FontWeights.SemiBold });
+                inhalt.Children.Add(new TextBlock { Text = Zustandsname(teil), FontSize = 11, Foreground = Zustandsfarbe(teil), Margin = new Thickness(0, 4, 0, 0) });
+                var k = new Button { Style = (Style)FindResource("Knopf"), Content = inhalt, Width = 168, Height = 60, HorizontalContentAlignment = HorizontalAlignment.Left, Background = B("Panel") };
+                k.BorderBrush = Zustandsfarbe(teil);
+                if (teil == gewaehlt) { k.Background = B("AkzentHintergrund"); k.BorderThickness = new Thickness(2); }
+                var t = teil;
+                k.Click += (_, _) => Waehlen(t);
+                reihe.Children.Add(k);
+            }
+            Teileflaeche.Children.Add(reihe);
         }
+    }
+
+    void ZeichneAblauf()
+    {
+        var z = sitzung.Zustand;
+        int aktiv = sitzung.Ticket.Behoben(z) ? 5 : bearbeitet.Count > 0 ? 4 : verdacht.Count > 0 ? 2 : geprueft.Count + befehle > 0 ? 1 : 0;
+        Ablauf.Children.Clear();
+        for (int i = 0; i < Schritte.Length; i++)
+        {
+            bool jetzt = i == aktiv, erledigt = i < aktiv;
+            Ablauf.Children.Add(new Border
+            {
+                Margin = new Thickness(0, 0, 6, 0), Padding = new Thickness(11, 5, 11, 5), BorderThickness = new Thickness(1),
+                BorderBrush = B(jetzt ? "Akzent" : "Rand"), Background = jetzt ? B("AkzentHintergrund") : Brushes.Transparent,
+                Child = new TextBlock { Text = (erledigt ? "✓ " : "") + Schritte[i], FontSize = 11.5, FontWeight = jetzt ? FontWeights.Bold : FontWeights.Normal,
+                    Foreground = B(jetzt ? "Akzent" : erledigt ? "Gruen" : "TextGedimmt") }
+            });
+        }
+        Zaehler.Text = $"Zeit: {minuten} min    Kosten: {sitzung.Kosten} €    Tests: {sitzung.Pruefungen}";
+        VerdachtText.Inlines.Clear();
+        VerdachtText.Inlines.Add("Dein Verdacht: ");
+        VerdachtText.Inlines.Add(new System.Windows.Documents.Run(verdacht.Count == 0 ? "noch keiner. Markiere ein Teil als Verdacht." : string.Join(", ", verdacht.Select(id => Teile.Finden(id).Name))) { Foreground = B("TextHell"), FontWeight = FontWeights.SemiBold });
+    }
+
+    void Befund(string kopf, string text, string farbe)
+    {
+        var eintrag = new Border { Padding = new Thickness(12, 8, 12, 8), BorderBrush = B("Rand"), BorderThickness = new Thickness(0, 0, 0, 1) };
+        var inhalt = new StackPanel();
+        inhalt.Children.Add(new TextBlock { Text = kopf, Foreground = B(farbe), FontWeight = FontWeights.SemiBold, FontSize = 11.5, TextWrapping = TextWrapping.Wrap });
+        inhalt.Children.Add(new TextBlock { Text = text, Margin = new Thickness(0, 2, 0, 0), TextWrapping = TextWrapping.Wrap });
+        eintrag.Child = inhalt;
+        BefundListe.Children.Add(eintrag);
+        BefundScroll.ScrollToEnd();
     }
 
     void Anzeigen()
@@ -101,32 +155,82 @@ public partial class MainWindow : Window
         Wahrnehmung.Text = z.Wahrnehmung();
         Prompt.Text = z.Windows ? Terminal.Prompt : "(kein Windows)";
         Eingabe.IsEnabled = z.Windows && !laeuft;
+        ZeichneAblauf();
     }
 
     void Waehlen(Teil teil)
     {
         gewaehlt = teil;
         TeileZeichnen();
-        Detail.Visibility = Visibility.Visible;
         DetailName.Text = teil.Name;
         DetailText.Text = "";
         DetailAktionen.Children.Clear();
-        var pruefen = new Button { Style = (Style)FindResource("AkzentKnopf"), Content = teil.Pruefen };
-        pruefen.Click += (_, _) => { DetailText.Foreground = B("TextHell"); DetailText.Text = sitzung.Pruefen(teil); };
+        Button Werkzeug(string titel, string kosten, bool akzent)
+        {
+            var zeile = new DockPanel();
+            var rechts = new TextBlock { Text = kosten, Foreground = B(akzent ? "AkzentText" : "Akzent"), FontSize = 11.5, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };
+            DockPanel.SetDock(rechts, Dock.Right);
+            zeile.Children.Add(rechts);
+            zeile.Children.Add(new TextBlock { Text = titel, TextWrapping = TextWrapping.Wrap });
+            return new Button { Style = (Style)FindResource(akzent ? "AkzentKnopf" : "Knopf"), Content = zeile, Margin = new Thickness(0, 0, 0, 6), HorizontalContentAlignment = HorizontalAlignment.Stretch };
+        }
+        var pruefen = Werkzeug(teil.Pruefen, "2 min", true);
+        pruefen.Click += (_, _) =>
+        {
+            minuten += 2;
+            var befund = sitzung.Pruefen(teil);
+            geprueft.Add(teil.Id);
+            DetailText.Foreground = B("TextHell");
+            DetailText.Text = befund;
+            Befund($"{teil.Name} · {teil.Pruefen} · 2 min", befund, "Akzent");
+            TeileZeichnen();
+            Anzeigen();
+        };
         DetailAktionen.Children.Add(pruefen);
         foreach (var aktion in teil.Aktionen)
         {
-            var k = new Button { Style = (Style)FindResource("Knopf"), Content = aktion.Kosten > 0 ? $"{aktion.Text} ({aktion.Kosten} €)" : aktion.Text };
             var a = aktion;
+            var k = Werkzeug(aktion.Text, aktion.Kosten > 0 ? $"{aktion.Kosten} €" : "3 min", false);
             k.Click += (_, _) =>
             {
+                minuten += 3;
+                var meldung = sitzung.Ausfuehren(a);
+                if (meldung != "Dafür muss Windows laufen.") bearbeitet.Add(teil.Id);
                 DetailText.Foreground = B("Gruen");
-                DetailText.Text = sitzung.Ausfuehren(a);
+                DetailText.Text = meldung;
+                Befund($"Gemacht: {a.Text}", meldung, "Gruen");
+                TeileZeichnen();
                 Anzeigen();
             };
             DetailAktionen.Children.Add(k);
         }
-        Dispatcher.BeginInvoke(() => Detail.BringIntoView());
+        var markieren = new Button { Style = (Style)FindResource("Knopf"), Margin = new Thickness(0, 6, 0, 0), HorizontalContentAlignment = HorizontalAlignment.Left,
+            Content = verdacht.Contains(teil.Id) ? "Verdacht zurücknehmen" : "Als Verdacht markieren" };
+        markieren.Click += (_, _) =>
+        {
+            if (!verdacht.Remove(teil.Id)) verdacht.Add(teil.Id);
+            Waehlen(teil);
+            Anzeigen();
+        };
+        DetailAktionen.Children.Add(markieren);
+        ZeichneAblauf();
+    }
+
+    // ---- Terminal nur bei Bedarf ----
+    void TerminalUm_Click(object sender, RoutedEventArgs e) => TerminalUmschalten();
+    void TerminalZu_Click(object sender, RoutedEventArgs e) => TerminalUmschalten(false);
+
+    void TerminalUmschalten(bool? offen = null)
+    {
+        bool neu = offen ?? TerminalKarte.Visibility != Visibility.Visible;
+        TerminalKarte.Visibility = neu ? Visibility.Visible : Visibility.Collapsed;
+        if (neu) Dispatcher.BeginInvoke(() => { if (Eingabe.IsEnabled) Eingabe.Focus(); else TerminalKarte.Focus(); }, System.Windows.Threading.DispatcherPriority.Input);
+    }
+
+    void Fenster_Taste(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.T && (Keyboard.Modifiers & ModifierKeys.Control) != 0) { TerminalUmschalten(); e.Handled = true; }
+        else if (e.Key == Key.Escape && TerminalKarte.Visibility == Visibility.Visible) { TerminalUmschalten(false); e.Handled = true; }
     }
 
     async void Eingabe_Taste(object sender, KeyEventArgs e)
@@ -160,6 +264,8 @@ public partial class MainWindow : Window
         if (befehl.Equals("cls", StringComparison.OrdinalIgnoreCase) || befehl.Equals("clear", StringComparison.OrdinalIgnoreCase)) { Ausgabe.Clear(); return; }
         int dieser = lauf;
         Schreiben(Terminal.Prompt + " " + befehl);
+        minuten += 1; befehle++;
+        Befund("Terminal · 1 min", befehl, "TextMittel");
         var zeilen = Terminal.Ausfuehren(sitzung, befehl);
         laeuft = true;
         Anzeigen();
@@ -252,8 +358,14 @@ public partial class MainWindow : Window
             await Foto("2-pruefen");
             sitzung = new Sitzung(Tickets.Alle[3], 0);
             Zuruecksetzen();
+            Waehlen(Teile.Finden("router"));
+            verdacht.Add("router");
+            Waehlen(Teile.Finden("router"));
+            await Foto("2b-verdacht");
+            TerminalUmschalten(true);
             foreach (var b in new[] { "ipconfig /all", "ping 8.8.8.8", "ping google.de", "nslookup google.de" }) await Befehl(b, false);
             await Foto("3-terminal");
+            TerminalUmschalten(false);
             foreach (var t in Tickets.Alle)
                 for (int i = 0; i < t.Ursachen.Count; i++)
                 {

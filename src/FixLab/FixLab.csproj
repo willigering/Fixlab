@@ -9,7 +9,7 @@
     <RootNamespace>FixLab</RootNamespace>
     <AssemblyName>FixLab</AssemblyName>
     <ApplicationIcon>Ressourcen\app.ico</ApplicationIcon>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <Product>FixLab – Die interaktive Fehlerwerkstatt</Product>
     <Title>FixLab</Title>
     <Authors>Willi Gering</Authors>

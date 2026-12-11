@@ -1,3 +1,12 @@
+FixLab 1.1.0
+
+- Neue Oberfläche: Werkbank mit allen Teilen nach Bereichen, jedes Teil zeigt seinen Stand (ungeprüft, geprüft, Verdacht, bearbeitet).
+- Befundliste: Jede Messung und jede Handlung steht mit Ergebnis in einer Liste.
+- Ablaufleiste mit sechs Schritten von „Problem erfassen“ bis „Prüfen und notieren“.
+- Zeit- und Kostenanzeige, Teile lassen sich als Verdacht markieren.
+- Das Terminal ist nur bei Bedarf offen (Strg+T, Esc schließt) und liegt als Leiste unten.
+- Aufträge wählst du über „Aufträge“ oben rechts.
+
 FixLab 1.0.0
 
 - Erste Version: 9 Tickets rund um Hardware und Netzwerk
