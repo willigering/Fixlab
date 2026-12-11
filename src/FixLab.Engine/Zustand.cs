@@ -27,13 +27,32 @@ public sealed class Zustand
     // Drucker
     public bool DruckerAn = true, Papierstau = false, WarteschlangeHaengt = false, SpoolerLaeuft = true;
     public string DruckerPort = DruckerIp;
+    // Eingabe, Ton, Anzeige
+    public bool TastaturKabel = true, MausBatterie = true, Empfaenger = true, CapsLock = false;
+    public bool Stumm = false, WiedergabeRichtig = true, LautsprecherOk = true, AudioTreiber = true;
+    public bool WiederholrateOk = true, AnzeigeTreiberOk = true, FlimmerKabelOk = true;
+    // Windows, Konto, Programme, Sicherheit
+    public bool TreiberOk = true, SysdateienOk = true, UpdateOk = true;
+    public bool UpdateDienst = true, UpdateCacheOk = true;
+    public bool KontoGesperrt = false, KennwortAbgelaufen = false;
+    public bool ProgrammHaengt = false, AddInOk = true, OfficeOk = true;
+    public bool Adware = false, Ransomware = false;
+    public bool CmosOk = true, ZeitzoneOk = true, ZeitDienst = true;
+    // Funk, Mail, Server, Homeoffice, Laptop
+    public bool Flugmodus = false, WlanAdapter = true, RouterWlan = true, WlanPasswortOk = true;
+    public bool OutlookOffline = false, PostfachVoll = false, MailServerOk = true;
+    public bool ServerOk = true, BerechtigungOk = true, LaufwerkVerbunden = true;
+    public bool VpnZertOk = true, VpnFirewallOk = true, VpnKennwortOk = true;
+    public bool LadegeraetOk = true, LadebuchseOk = true, AkkuOk = true;
 
     public bool Strom => LeisteAn && Stromkabel && NetzteilSchalter && NetzteilOk;
     public bool Startet => Strom && TasterOk;
     public bool Post => Startet && RamSitzt && RamOk;
     public bool Bild => Post && GrafikSitzt && GrafikOk && VideoKabel && MonitorAn && MonitorEingang;
     public bool Bootet => Post && SataKabel && SsdOk && !(BootUsbZuerst && UsbStick);
-    public bool Windows => Bild && Bootet;
+    /// <summary>Windows startet, stürzt aber mit einem Blue Screen ab.</summary>
+    public bool Absturz => Bild && Bootet && (!TreiberOk || !SysdateienOk || !UpdateOk);
+    public bool Windows => Bild && Bootet && !Absturz;
     public bool Ueberhitzt => !Entstaubt || !LuefterOk || !PasteOk;
     public bool Langsam => SsdVoll || SsdKrank || RamGb < 8;
     public bool Link => Windows && NicOk && NicAktiv && NicTreiber && LanKabel && SwitchPortOk;
@@ -53,6 +72,20 @@ public sealed class Zustand
     public bool Drucken => Windows && DruckerAn && !Papierstau && SpoolerLaeuft && !WarteschlangeHaengt
         && ImLan && DruckerPort == DruckerIp;
 
+    public bool Eingabe => Windows && TastaturKabel && MausBatterie && Empfaenger;
+    public bool Ton => Windows && !Stumm && WiedergabeRichtig && LautsprecherOk && AudioTreiber;
+    public bool Wlan => Windows && !Flugmodus && WlanAdapter && RouterWlan && WlanPasswortOk;
+    public bool Updates => Windows && UpdateDienst && UpdateCacheOk && !SsdVoll;
+    public bool Anmeldung => Windows && !CapsLock && !KontoGesperrt && !KennwortAbgelaufen;
+    public bool Mail => Internet && !OutlookOffline && !PostfachVoll && MailServerOk;
+    public bool Sicher => Windows && !Adware && !Ransomware;
+    public bool Laufwerk => ImLan && ServerOk && BerechtigungOk && LaufwerkVerbunden;
+    public bool Zeit => Windows && CmosOk && ZeitzoneOk && ZeitDienst;
+    public bool Vpn => Internet && VpnZertOk && VpnFirewallOk && VpnKennwortOk;
+    public bool Laden => LadegeraetOk && LadebuchseOk && AkkuOk;
+    public bool Anzeige => Windows && WiederholrateOk && AnzeigeTreiberOk && FlimmerKabelOk;
+    public bool Programme => Windows && !ProgrammHaengt && AddInOk && OfficeOk;
+
     /// <summary>Was auf dem Monitor zu sehen ist.</summary>
     public string Bildschirm()
     {
@@ -61,7 +94,11 @@ public sealed class Zustand
         if (!Post || !GrafikSitzt || !GrafikOk || !VideoKabel) return "Kein Signal";
         if (BootUsbZuerst && UsbStick) return "Non-system disk or disk error\nReplace and press any key when ready";
         if (!SataKabel || !SsdOk) return "Reboot and Select proper Boot device\nor Insert Boot Media in selected Boot device\nand press a key";
-        var zeilen = "Windows 11 – Desktop";
+        if (Absturz) return ":(\nDein PC ist auf ein Problem gestoßen und muss neu gestartet werden.\nStoppcode: " + (!TreiberOk ? "DRIVER_IRQL_NOT_LESS_OR_EQUAL" : !SysdateienOk ? "CRITICAL_PROCESS_DIED" : "INACCESSIBLE_BOOT_DEVICE");
+        var zeilen = "Windows 11 – Desktop" + (CmosOk ? "" : "  (Datum: 01.01.2015)");
+        if (Ransomware) zeilen += "\n\nAlle Dateien enden auf .locked. „Zahlen Sie 0,5 BTC, sonst werden Ihre Daten gelöscht.“";
+        else if (Adware) zeilen += "\n\nPop-ups: „Ihr PC ist infiziert! Jetzt bereinigen!“";
+        if (!WiederholrateOk || !AnzeigeTreiberOk || !FlimmerKabelOk) zeilen += "\n\nDas Bild flackert, Streifen laufen durchs Bild.";
         if (Ueberhitzt) zeilen += "\n\nNach wenigen Minuten: Bildschirm wird schwarz, der Rechner ist aus.";
         else if (Langsam) zeilen += "\n\nProgramme brauchen Minuten zum Öffnen.";
         zeilen += Internet ? "\n\n[Netz] Verbunden" : Link ? "\n\n[Netz] Kein Internet" : "\n\n[Netz] Nicht verbunden";
@@ -74,6 +111,7 @@ public sealed class Zustand
         if (!Startet) return Strom ? "Mainboard-LED leuchtet, auf Tastendruck passiert nichts." : "Keine Lampe, kein Lüfter, alles still.";
         if (!Post) return "Lüfter laufen. Aus dem Gehäuse: langes Piepen, immer wieder.";
         if (Ueberhitzt) return "Der Lüfter heult auf, das Gehäuse wird sehr warm.";
+        if (Absturz) return "Der Rechner startet immer wieder neu, die Lüfter laufen ruhig.";
         if (SsdKrank) return "Lüfter laufen ruhig, die Datenträger-LED leuchtet dauerhaft.";
         return "Lüfter laufen ruhig, ein kurzer Piepton beim Start.";
     }

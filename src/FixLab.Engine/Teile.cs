@@ -131,6 +131,157 @@ public static class Teile
                 A("druck.dienst", "Druckwarteschlangendienst starten", z => z.SpoolerLaeuft = true, "Der Dienst läuft.", 0, true),
                 A("druck.leeren", "Warteschlange leeren", z => { z.WarteschlangeHaengt = false; z.SpoolerLaeuft = true; }, "Alle Aufträge wurden entfernt.", 0, true),
                 A("druck.port", "Anschluss auf die Drucker-IP setzen", z => z.DruckerPort = Zustand.DruckerIp, "Anschluss: " + Zustand.DruckerIp, 0, true) }),
+
+        // ---------------------------------------------------- Eingabe, Ton, Anzeige
+        new("tastatur", "Tastatur", "Eingabe", "Stecker und Lampen prüfen",
+            z => !z.TastaturKabel ? "Der USB-Stecker der Tastatur steckt nur halb im Anschluss."
+                : Ja(!z.CapsLock, "Stecker fest, Tasten reagieren, die Feststelllampe ist aus.", "Die Tastatur arbeitet. Die Feststelllampe (Caps Lock) leuchtet."),
+            new[] {
+                A("tastatur.stecken", "Stecker fest einstecken", z => z.TastaturKabel = true, "Die Tastatur ist erkannt."),
+                A("tastatur.caps", "Feststelltaste ausschalten", z => z.CapsLock = false, "Die Feststelllampe ist aus.") }),
+        new("maus", "Funkmaus", "Eingabe", "Batterie und Empfänger prüfen",
+            z => !z.MausBatterie ? "Die Maus bleibt dunkel. Die Batterie hat 0,2 V."
+                : Ja(z.Empfaenger, "Batterie voll, der Funkempfänger steckt, der Zeiger bewegt sich.", "Die Maus hat Strom, aber der Funkempfänger liegt neben dem PC statt im USB-Anschluss."),
+            new[] {
+                A("maus.batterie", "Batterie wechseln", z => z.MausBatterie = true, "Eine neue Batterie ist drin.", 2),
+                A("maus.empfaenger", "Funkempfänger einstecken", z => z.Empfaenger = true, "Der Empfänger steckt im USB-Anschluss.") }),
+        new("lautsprecher", "Lautsprecher", "Ton", "Strom und Regler prüfen",
+            z => Ja(z.LautsprecherOk, "Betriebslampe leuchtet, Lautstärkeregler auf der Hälfte.", "Keine Lampe. Das Netzteil der Lautsprecher hängt nicht in der Steckdose."),
+            new[] { A("lautsprecher.strom", "Netzteil einstecken", z => z.LautsprecherOk = true, "Die Lautsprecher sind an.") }),
+        new("ton", "Windows-Ton", "Windows", "Lautstärkemischer öffnen",
+            z => !z.Windows ? "Windows läuft nicht."
+                : z.Stumm ? "Lautsprechersymbol mit rotem Kreuz: Das Gerät ist stummgeschaltet."
+                : !z.WiedergabeRichtig ? "Standard-Wiedergabegerät ist „HDMI-Monitor“. Der Monitor hat keine Lautsprecher. „Lautsprecher (Realtek)“ ist nur vorhanden."
+                : !z.AudioTreiber ? "Geräte-Manager: „Audiocontroller“ mit gelbem Ausrufezeichen, kein Wiedergabegerät vorhanden."
+                : "Standardgerät: Lautsprecher (Realtek), Lautstärke 60 %, nicht stumm.",
+            new[] {
+                A("ton.stumm", "Stummschaltung aufheben", z => z.Stumm = false, "Der Ton ist wieder an.", 0, true),
+                A("ton.geraet", "Lautsprecher als Standardgerät festlegen", z => z.WiedergabeRichtig = true, "Standardgerät: Lautsprecher (Realtek).", 0, true),
+                A("ton.treiber", "Audiotreiber neu installieren", z => z.AudioTreiber = true, "Der Audiotreiber ist installiert.", 0, true) }),
+        new("anzeige", "Anzeigeeinstellungen", "Windows", "Anzeige und Treiber öffnen",
+            z => !z.Windows ? "Windows läuft nicht."
+                : !z.WiederholrateOk ? "Bildwiederholrate: 24 Hz. Der Monitor kann 60 Hz."
+                : !z.AnzeigeTreiberOk ? "Grafikkarte: „Microsoft Basic Display Adapter“. Der Herstellertreiber fehlt."
+                : !z.FlimmerKabelOk ? "60 Hz, Herstellertreiber aktuell. Das Flackern wird stärker, wenn man am Bildschirmkabel wackelt."
+                : "60 Hz, Herstellertreiber aktuell, das Bild ist ruhig.",
+            new[] {
+                A("anzeige.hz", "Auf 60 Hz stellen", z => z.WiederholrateOk = true, "Bildwiederholrate: 60 Hz.", 0, true),
+                A("anzeige.treiber", "Grafiktreiber installieren", z => z.AnzeigeTreiberOk = true, "Der Grafiktreiber ist installiert.", 0, true),
+                A("anzeige.kabel", "Bildschirmkabel tauschen", z => z.FlimmerKabelOk = true, "Neues Bildschirmkabel angeschlossen.", 10) }),
+
+        // ---------------------------------------------------- Funk, Windows, Konto
+        new("wlan", "Windows-WLAN", "WLAN", "WLAN-Einstellungen öffnen",
+            z => !z.Windows ? "Windows läuft nicht."
+                : z.Flugmodus ? "Der Flugmodus ist an, alle Funkverbindungen sind aus."
+                : !z.WlanAdapter ? "Der WLAN-Adapter ist deaktiviert."
+                : !z.RouterWlan ? "„Firma-WLAN“ fehlt in der Liste, andere Netze in der Nähe sind zu sehen."
+                : !z.WlanPasswortOk ? "„Firma-WLAN“ ist sichtbar, die Verbindung scheitert: „Der Netzwerksicherheitsschlüssel stimmt nicht.“"
+                : "Verbunden mit „Firma-WLAN“, Signal sehr gut.",
+            new[] {
+                A("wlan.flug", "Flugmodus ausschalten", z => z.Flugmodus = false, "Der Flugmodus ist aus.", 0, true),
+                A("wlan.adapter", "WLAN-Adapter aktivieren", z => z.WlanAdapter = true, "Der WLAN-Adapter ist aktiviert.", 0, true),
+                A("wlan.passwort", "Netz vergessen und mit neuem Schlüssel verbinden", z => z.WlanPasswortOk = true, "Das Netz ist neu verbunden.", 0, true) }),
+        new("routerwlan", "WLAN am Router", "WLAN", "Lampen und Taste ansehen",
+            z => Ja(z.RouterWlan, "Die WLAN-Lampe leuchtet grün.", "Die WLAN-Lampe ist aus, das Funknetz ist ausgeschaltet."),
+            new[] { A("router.wlan", "WLAN-Taste drücken", z => z.RouterWlan = true, "Das Funknetz ist wieder an.") }),
+        new("winupdate", "Windows-Update", "Windows", "Update-Verlauf öffnen",
+            z => !z.Windows ? "Windows läuft nicht."
+                : !z.UpdateDienst ? "Der Dienst „Windows Update“ ist beendet, die Suche bleibt bei 0 %."
+                : !z.UpdateCacheOk ? "Der Dienst läuft, das Update bleibt bei 30 %. Fehler 0x80070002, der Ordner SoftwareDistribution ist beschädigt."
+                : z.SsdVoll ? "Das Update schlägt fehl: nicht genügend Speicherplatz, 1 % frei."
+                : "Letzte Suche heute, alle Updates sind installiert.",
+            new[] {
+                A("update.dienst", "Dienst „Windows Update“ starten", z => z.UpdateDienst = true, "Der Dienst läuft.", 0, true),
+                A("update.cache", "Update-Cache zurücksetzen", z => z.UpdateCacheOk = true, "Der Update-Cache ist neu aufgebaut.", 0, true) }),
+        new("wiederherstellung", "Windows-Start und Ereignisse", "Windows", "Ereignisanzeige und Wiederherstellung öffnen",
+            z => !(z.Bild && z.Bootet) ? "Windows startet nicht bis zur Anmeldung. Ohne Start gibt es nichts auszulesen."
+                : !z.TreiberOk ? "Stoppcode DRIVER_IRQL_NOT_LESS_OR_EQUAL, Datei nvlddmkm.sys. Der Absturz beginnt nach der Treiberinstallation."
+                : !z.SysdateienOk ? "Stoppcode CRITICAL_PROCESS_DIED. Der Systemdateiprüfer meldet beschädigte Dateien."
+                : !z.UpdateOk ? "Stoppcode INACCESSIBLE_BOOT_DEVICE. Die Abstürze beginnen direkt nach dem letzten Windows-Update."
+                : "Windows startet sauber, keine Fehler in der Ereignisanzeige.",
+            new[] {
+                A("bsod.treiber", "Im abgesicherten Modus Treiber zurücksetzen", z => z.TreiberOk = true, "Der alte Treiber ist wieder da."),
+                A("bsod.sfc", "Systemdateien reparieren (sfc /scannow)", z => z.SysdateienOk = true, "Die Systemdateien sind repariert."),
+                A("bsod.update", "Fehlerhaftes Update deinstallieren", z => z.UpdateOk = true, "Das Update ist entfernt.") }),
+        new("anmeldung", "Benutzerkonto", "Konto", "Anmeldung versuchen",
+            z => !z.Windows ? "Windows läuft nicht."
+                : z.CapsLock ? "Die Anmeldung sagt „Kennwort falsch“. Neben dem Feld steht: Feststelltaste ist aktiv."
+                : z.KontoGesperrt ? "Meldung: „Das Konto wurde gesperrt.“ Fünf falsche Eingaben in Folge."
+                : z.KennwortAbgelaufen ? "Meldung: „Das Kennwort muss geändert werden.“ Es lief gestern ab."
+                : "Anmeldung klappt, das Konto ist aktiv, das Kennwort ist noch 42 Tage gültig.",
+            new[] {
+                A("konto.entsperren", "Konto entsperren (Administrator)", z => z.KontoGesperrt = false, "Das Konto ist entsperrt."),
+                A("konto.kennwort", "Neues Kennwort vergeben", z => z.KennwortAbgelaufen = false, "Das neue Kennwort ist gesetzt.") }),
+        new("programm", "Programme", "Windows", "Task-Manager und Ereignisse öffnen",
+            z => !z.Windows ? "Windows läuft nicht."
+                : z.ProgrammHaengt ? "Excel steht auf „Keine Rückmeldung“, ein Kern läuft mit 25 % Last."
+                : !z.AddInOk ? "Excel stürzt beim Start ab. Die Ereignisanzeige nennt das Add-In „Archiv-Tool“."
+                : !z.OfficeOk ? "Word, Excel und Outlook stürzen ab. Die Installationsprüfung meldet beschädigte Dateien."
+                : "Alle Programme laufen stabil.",
+            new[] {
+                A("programm.beenden", "Programm beenden und neu starten", z => z.ProgrammHaengt = false, "Das Programm läuft wieder.", 0, true),
+                A("programm.addin", "Add-In deaktivieren", z => z.AddInOk = true, "Das Add-In ist ausgeschaltet.", 0, true),
+                A("programm.reparatur", "Office reparieren", z => z.OfficeOk = true, "Die Office-Installation ist repariert.", 0, true) }),
+        new("uhr", "Datum und Uhrzeit", "Windows", "Zeiteinstellungen öffnen",
+            z => !z.Windows ? "Windows läuft nicht."
+                : !z.CmosOk ? "Datum 01.01.2015. Nach jedem Ausschalten springt die Uhr zurück, die Knopfzelle auf dem Mainboard hat 0,4 V."
+                : !z.ZeitzoneOk ? "Zeitzone: (UTC-08:00) Pazifik. Die Uhr geht neun Stunden falsch."
+                : !z.ZeitDienst ? "Der Dienst „Windows-Zeit“ ist beendet, die Uhr weicht um 7 Minuten ab. Webseiten melden Zertifikatsfehler."
+                : "Die Zeit stimmt und ist mit dem Zeitserver abgeglichen.",
+            new[] {
+                A("uhr.batterie", "Knopfzelle CR2032 tauschen", z => z.CmosOk = true, "Neue Knopfzelle eingesetzt, Datum neu gestellt.", 3),
+                A("uhr.zeitzone", "Zeitzone auf Berlin stellen", z => z.ZeitzoneOk = true, "Zeitzone: Berlin.", 0, true),
+                A("uhr.dienst", "Zeitdienst starten und abgleichen", z => z.ZeitDienst = true, "Die Uhr ist abgeglichen.", 0, true) }),
+
+        // ---------------------------------------------------- Mail, Sicherheit, Server, Homeoffice, Laptop
+        new("outlook", "Outlook", "Mail", "Outlook öffnen",
+            z => !z.Windows ? "Windows läuft nicht."
+                : z.OutlookOffline ? "Am unteren Rand steht „Offline arbeiten“, es wird nichts gesendet oder empfangen."
+                : z.PostfachVoll ? "Meldung: „Ihr Postfach ist voll (50,0 von 50 GB). Senden und Empfangen sind gesperrt.“"
+                : !z.MailServerOk ? "Fehler 0x800CCC0E: Der Mailserver antwortet nicht. Auch die Kollegen bekommen keine Post."
+                : "Verbunden mit dem Mailserver, letzte Synchronisierung vor einer Minute.",
+            new[] {
+                A("outlook.online", "Offline-Modus beenden", z => z.OutlookOffline = false, "Outlook ist wieder verbunden.", 0, true),
+                A("outlook.archiv", "Postfach aufräumen und archivieren", z => z.PostfachVoll = false, "12 GB sind ins Archiv verschoben.", 0, true),
+                A("outlook.server", "Störung dem Mailadministrator melden", z => z.MailServerOk = true, "Der Administrator startet den Mailserver neu, kurz darauf kommt Post an.") }),
+        new("defender", "Sicherheitscenter", "Sicherheit", "Virenschutz und Dateien ansehen",
+            z => !z.Windows ? "Windows läuft nicht."
+                : z.Ransomware ? "Dateien auf dem Desktop enden auf .locked. Eine Lösegeldforderung liegt auf dem Desktop, der Virenschutz meldet „Ransom:Win32“."
+                : z.Adware ? "Schnellscan: 3 Bedrohungen (Adware). Eine Browsererweiterung „SuperSearch“ wurde installiert, die Startseite ist verändert."
+                : "Keine Bedrohungen, Virendefinitionen von heute.",
+            new[] {
+                A("defender.scan", "Vollständigen Scan starten und bereinigen", z => z.Adware = false, "Der Scan hat die Adware entfernt und den Browser zurückgesetzt.", 0, true),
+                A("defender.neu", "Vom Netz trennen, neu aufsetzen und Daten aus dem Backup zurückspielen", z => { z.Ransomware = false; z.Adware = false; }, "Der Rechner ist neu aufgesetzt, die Daten kommen aus dem Backup.") }),
+        new("dateiserver", "Dateiserver FS01", "Server", "Server ansehen",
+            z => Ja(z.ServerOk, "FS01 antwortet, die Freigabe \\\\FS01\\Daten ist online.", "FS01 antwortet nicht auf Ping, die Statuslampe am Server ist rot."),
+            new[] { A("server.neustart", "Server neu starten (Administrator)", z => z.ServerOk = true, "FS01 ist neu gestartet, die Freigaben sind wieder online.") }),
+        new("laufwerk", "Netzlaufwerk S:", "Server", "Laufwerk öffnen",
+            z => !z.Windows ? "Windows läuft nicht."
+                : !z.LaufwerkVerbunden ? "Laufwerk S: hat ein rotes Kreuz. Die Verbindung brach nach dem Ruhezustand ab."
+                : !z.BerechtigungOk ? "\\\\FS01\\Daten: „Zugriff verweigert“. Der Benutzer ist nicht mehr in der Gruppe „Vertrieb“."
+                : "Laufwerk S: ist verbunden mit \\\\FS01\\Daten.",
+            new[] {
+                A("laufwerk.verbinden", "Netzlaufwerk neu verbinden", z => z.LaufwerkVerbunden = true, "Laufwerk S: ist wieder verbunden.", 0, true),
+                A("laufwerk.rechte", "Gruppenmitgliedschaft wiederherstellen lassen", z => z.BerechtigungOk = true, "Der Benutzer ist wieder in der Gruppe „Vertrieb“.") }),
+        new("vpn", "VPN-Client", "Homeoffice", "VPN-Verbindung aufbauen",
+            z => !z.Windows ? "Windows läuft nicht."
+                : !z.VpnKennwortOk ? "„Anmeldung fehlgeschlagen: Kennwort abgelaufen.“"
+                : !z.VpnZertOk ? "„Das Zertifikat ist am 30.11. abgelaufen.“"
+                : !z.VpnFirewallOk ? "Zeitüberschreitung beim Verbindungsaufbau. Die Firewall blockiert den Port des VPN-Clients."
+                : "Verbunden mit vpn.firma.de.",
+            new[] {
+                A("vpn.kennwort", "VPN-Kennwort erneuern", z => z.VpnKennwortOk = true, "Das neue Kennwort ist gesetzt.", 0, true),
+                A("vpn.zertifikat", "Neues Zertifikat anfordern", z => z.VpnZertOk = true, "Das neue Zertifikat ist installiert.", 0, true),
+                A("vpn.firewall", "Firewall-Regel für den VPN-Client freigeben", z => z.VpnFirewallOk = true, "Die Regel ist angelegt.", 0, true) }),
+        new("ladegeraet", "Laptop-Netzteil", "Laptop", "Mit Messgerät prüfen",
+            z => Ja(z.LadegeraetOk, "Lampe leuchtet, 19,5 V liegen an.", "Keine Lampe, 0,0 V (soll 19,5 V). Das Kabel ist am Stecker durchgescheuert."),
+            new[] { A("lade.neu", "Netzteil tauschen", z => z.LadegeraetOk = true, "Neues Netzteil angeschlossen.", 35) }),
+        new("ladebuchse", "Ladebuchse", "Laptop", "Stecker bewegen",
+            z => Ja(z.LadebuchseOk, "Der Stecker sitzt fest und lädt in jeder Haltung.", "Der Stecker wackelt, Kontakt besteht nur in einer bestimmten Haltung."),
+            new[] { A("lade.buchse", "Buchse nachlöten lassen", z => z.LadebuchseOk = true, "Die Buchse ist neu verlötet.", 20) }),
+        new("akku", "Laptop-Akku", "Laptop", "Akkuzustand lesen",
+            z => Ja(z.AkkuOk, "Akku 94 % Gesundheit, lädt normal.", "Der Akku ist aufgebläht, Verschleiß 71 %. Ladestand 0 % trotz angeschlossenem Netzteil."),
+            new[] { A("akku.neu", "Akku tauschen", z => z.AkkuOk = true, "Neuer Akku eingebaut.", 60) }),
     };
 
     public static Teil Finden(string id) => Alle.First(t => t.Id == id);

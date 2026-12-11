@@ -1,3 +1,10 @@
+FixLab 1.2.0
+
+- Statt 9 jetzt 23 Störungsfälle aus dem Büroalltag: Tastatur und Maus, Ton, WLAN, Windows-Update, Anmeldung und Konto, E-Mail, Virus und Ransomware, Netzlaufwerk, VPN im Homeoffice, falsche Uhrzeit, Laptop lädt nicht, flackernder Bildschirm, Excel-Absturz und Blue Screen.
+- Zu jeder Ursache gibt es nach der Auswertung eine Schritt-für-Schritt-Anleitung zum Beheben.
+- Dringende Fälle sind markiert. Dort steht zuerst ein Workaround, mit dem der Benutzer sofort weiterarbeiten kann, danach die Reparatur.
+- Die Auswertung erscheint in einem eigenen Fenster statt in der Statuszeile.
+
 FixLab 1.1.0
 
 - Neue Oberfläche: Werkbank mit allen Teilen nach Bereichen, jedes Teil zeigt seinen Stand (ungeprüft, geprüft, Verdacht, bearbeitet).

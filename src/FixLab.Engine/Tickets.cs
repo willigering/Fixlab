@@ -1,17 +1,37 @@
 namespace FixLab.Engine;
 
 /// <summary>Eine mögliche Ursache. <see cref="Loesung"/> sind die Aktionen, die sie beheben.</summary>
-public sealed record Ursache(string Id, string Name, Action<Zustand> Einbauen, string[] Loesung, string Hinweis1, string Hinweis2);
+public sealed record Ursache(string Id, string Name, Action<Zustand> Einbauen, string[] Loesung, string Hinweis1, string Hinweis2)
+{
+    /// <summary>Schritt für Schritt, wie man die Ursache im Alltag behebt.</summary>
+    public string Anleitung { get; init; } = "";
+    /// <summary>Notlösung, mit der der Benutzer sofort weiterarbeiten kann, bis die Reparatur möglich ist.</summary>
+    public string Workaround { get; init; }
+}
 
 public sealed record Ticket(string Id, string Titel, string Stufe, string Melder, string Text, string Ziel,
-    Func<Zustand, bool> Behoben, IReadOnlyList<Ursache> Ursachen);
+    Func<Zustand, bool> Behoben, IReadOnlyList<Ursache> Ursachen)
+{
+    /// <summary>Dringender Fall: erst der Workaround, damit der Benutzer weiterarbeiten kann, dann die Reparatur.</summary>
+    public bool Dringend { get; init; }
+}
 
 public static class Tickets
 {
     static Ursache U(string id, string name, Action<Zustand> e, string loesung, string h1, string h2)
         => new(id, name, e, loesung.Split(' '), h1, h2);
 
-    public static IReadOnlyList<Ticket> Alle { get; } = new Ticket[]
+    static readonly HashSet<string> DringendeFaelle = new() { "t1", "t5", "t9", "t15", "t16", "t17", "t18", "t23" };
+
+    /// <summary>Alle Fälle mit Lösungsanleitung und Workaround aus <see cref="Loesungen"/>.</summary>
+    static IReadOnlyList<Ticket> alle;
+    public static IReadOnlyList<Ticket> Alle => alle ??= Roh.Select(t => t with
+    {
+        Dringend = DringendeFaelle.Contains(t.Id),
+        Ursachen = t.Ursachen.Select(u => Loesungen.Zu(t.Id, u.Id) is var l ? u with { Anleitung = l.Anleitung, Workaround = l.Workaround } : u).ToList(),
+    }).ToList();
+
+    static IReadOnlyList<Ticket> Roh { get; } = new Ticket[]
     {
         new("t1", "Rechner geht nicht an", "leicht", "Frau Becker, Buchhaltung",
             "„Ich drücke auf den Knopf und es passiert einfach gar nichts.“", "Der PC startet bis zum Windows-Desktop.",
@@ -76,5 +96,90 @@ public static class Tickets
                 U("schlange", "Auftrag hängt in der Warteschlange", z => z.WarteschlangeHaengt = true, "druck.leeren", "Das Gerät ist bereit. Was passiert in Windows?", "Öffne die Warteschlange."),
                 U("spooler", "Druckwarteschlangendienst beendet", z => z.SpoolerLaeuft = false, "druck.dienst", "Das Gerät ist bereit. Was passiert in Windows?", "Läuft der Dienst „Druckwarteschlange“? Get-Service spooler."),
                 U("port", "Falsche Drucker-IP am Anschluss", z => z.DruckerPort = "192.168.178.60", "druck.port", "Erreicht der PC den richtigen Drucker?", "Vergleiche den Anschluss in Windows mit der IP am Drucker-Display.") }),
+        new("t10", "Tastatur und Maus reagieren nicht", "leicht", "Herr Fischer, Marketing",
+            "„Ich tippe und klicke, aber auf dem Bildschirm tut sich nichts.“", "Tastatur und Maus funktionieren.",
+            z => z.Eingabe, new[] {
+                U("tastatur", "Tastaturstecker locker", z => z.TastaturKabel = false, "tastatur.stecken", "Welches Gerät reagiert nicht: beide oder nur eins?", "Sieh dir den Stecker der Tastatur an."),
+                U("batterie", "Batterie der Maus leer", z => z.MausBatterie = false, "maus.batterie", "Die Tastatur geht, die Maus nicht. Hat die Maus Strom?", "Leuchtet die Maus?"),
+                U("empfaenger", "Funkempfänger nicht eingesteckt", z => z.Empfaenger = false, "maus.empfaenger", "Die Maus hat Strom, der Zeiger bewegt sich nicht.", "Wo ist der kleine USB-Empfänger der Maus?") }),
+        new("t11", "Kein Ton", "leicht", "Frau Lehmann, Schulung",
+            "„Im Video sehe ich alles, höre aber nichts.“", "Der Ton kommt aus den Lautsprechern.",
+            z => z.Ton, new[] {
+                U("stumm", "Ton in Windows stummgeschaltet", z => z.Stumm = true, "ton.stumm", "Fang bei Windows an, das ist der schnellste Test.", "Sieh dir das Lautsprechersymbol an."),
+                U("geraet", "Falsches Wiedergabegerät", z => z.WiedergabeRichtig = false, "ton.geraet", "Windows spielt Ton ab, nur nicht auf den richtigen Lautsprechern.", "Welches Wiedergabegerät ist als Standard eingestellt?"),
+                U("treiber", "Audiotreiber fehlt", z => z.AudioTreiber = false, "ton.treiber", "Gibt es überhaupt ein Wiedergabegerät?", "Sieh im Geräte-Manager nach Ausrufezeichen."),
+                U("kabel", "Lautsprecher ohne Strom", z => z.LautsprecherOk = false, "lautsprecher.strom", "Windows scheint in Ordnung. Wie sieht es bei den Lautsprechern aus?", "Leuchtet die Lampe an den Lautsprechern?") }),
+        new("t12", "Laptop findet das WLAN nicht", "mittel", "Herr Demir, Außendienst",
+            "„Gestern ging es noch. Heute zeigt mein Laptop kein Firmen-WLAN.“", "Der Laptop ist mit dem WLAN verbunden.",
+            z => z.Wlan, new[] {
+                U("flug", "Flugmodus aktiviert", z => z.Flugmodus = true, "wlan.flug", "Prüfe zuerst, ob der Laptop überhaupt funken darf.", "Sieh dir die Schnelleinstellungen an."),
+                U("adapter", "WLAN-Adapter deaktiviert", z => z.WlanAdapter = false, "wlan.adapter", "Prüfe zuerst, ob der Laptop überhaupt funken darf.", "Sieh dir die Netzwerkverbindungen an."),
+                U("passwort", "WLAN-Schlüssel wurde geändert", z => z.WlanPasswortOk = false, "wlan.passwort", "Das Netz ist da, die Anmeldung scheitert.", "Was meldet Windows beim Verbinden?"),
+                U("routerwlan", "WLAN am Router ausgeschaltet", z => z.RouterWlan = false, "router.wlan", "Andere Netze sind sichtbar, aber das Firmennetz fehlt.", "Sieh am Router nach der WLAN-Lampe.") }),
+        new("t13", "Windows-Update hängt", "mittel", "Frau Krüger, Verwaltung",
+            "„Seit zwei Tagen steht das Update auf 30 Prozent.“", "Die Updates werden installiert.",
+            z => z.Updates, new[] {
+                U("dienst", "Update-Dienst beendet", z => z.UpdateDienst = false, "update.dienst", "Was meldet das Update genau, und läuft der zugehörige Dienst?", "Prüfe den Dienst „Windows Update“."),
+                U("cache", "Update-Cache beschädigt", z => z.UpdateCacheOk = false, "update.cache", "Der Dienst läuft, der Fortschritt bleibt trotzdem stehen.", "Lies den Fehlercode des Updates."),
+                U("voll", "Zu wenig Speicherplatz", z => z.SsdVoll = true, "ssd.aufraeumen", "Braucht ein Update nicht auch Platz?", "Prüfe die Belegung der SSD.") }),
+        new("t14", "Anmeldung nicht möglich", "mittel", "Herr Albrecht, Controlling",
+            "„Windows sagt, mein Kennwort sei falsch. Ich habe es nicht geändert.“", "Der Benutzer kann sich anmelden.",
+            z => z.Anmeldung, new[] {
+                U("caps", "Feststelltaste aktiv", z => z.CapsLock = true, "tastatur.caps", "Lies die Meldung neben dem Eingabefeld genau.", "Sieh dir die Tastatur an."),
+                U("gesperrt", "Konto nach Fehlversuchen gesperrt", z => z.KontoGesperrt = true, "konto.entsperren", "Lies die Meldung genau: Was steht über das Konto?", "Das Konto ist gesperrt, das kann nur ein Administrator ändern."),
+                U("abgelaufen", "Kennwort abgelaufen", z => z.KennwortAbgelaufen = true, "konto.kennwort", "Lies die Meldung genau: Was steht über das Kennwort?", "Das Kennwort muss neu gesetzt werden.") }),
+        new("t15", "Keine E-Mails mehr", "mittel", "Frau Schröder, Geschäftsleitung",
+            "„Ich bekomme seit dem Morgen nichts mehr, und meine Mails gehen nicht raus.“", "Outlook sendet und empfängt wieder.",
+            z => z.Mail, new[] {
+                U("offline", "Outlook im Offline-Modus", z => z.OutlookOffline = true, "outlook.online", "Sieh dir den Rand von Outlook genau an.", "Steht dort „Offline arbeiten“?"),
+                U("voll", "Postfach voll", z => z.PostfachVoll = true, "outlook.archiv", "Lies die Fehlermeldung von Outlook.", "Das Postfach hat eine Größengrenze."),
+                U("server", "Mailserver gestört", z => z.MailServerOk = false, "outlook.server", "Haben auch die Kollegen das Problem?", "Wenn es alle betrifft, liegt es am Server.") }),
+        new("t16", "Pop-ups und fremde Startseite", "schwer", "Herr Brandt, Vertrieb",
+            "„Seit gestern springen ständig Fenster auf und mein Browser öffnet eine fremde Seite.“", "Der Rechner ist sauber und läuft ohne Pop-ups.",
+            z => z.Sicher, new[] {
+                U("adware", "Adware durch Programm-Installation", z => z.Adware = true, "defender.scan", "Was sagt der Virenschutz über den Rechner?", "Mach einen Scan und sieh dir die Funde an."),
+                U("ransom", "Verschlüsselungstrojaner (Ransomware)", z => z.Ransomware = true, "defender.neu", "Sieh dir den Desktop und die Dateien genau an.", "Die Dateien sind verschlüsselt. Ein Scan reicht hier nicht.") }),
+        new("t17", "Laufwerk S: nicht erreichbar", "mittel", "Herr Winter, Vertrieb",
+            "„Alle Kundendaten liegen auf S:, und das zeigt nur ein rotes Kreuz.“", "Das Netzlaufwerk S: lässt sich öffnen.",
+            z => z.Laufwerk, new[] {
+                U("server", "Dateiserver reagiert nicht", z => z.ServerOk = false, "server.neustart", "Kommen die Kollegen an das Laufwerk?", "Wenn alle betroffen sind, schau beim Server."),
+                U("rechte", "Zugriffsrechte entzogen", z => z.BerechtigungOk = false, "laufwerk.rechte", "Lies die Fehlermeldung beim Öffnen genau.", "Die Meldung nennt eine Berechtigung."),
+                U("verbinden", "Laufwerksverbindung nach Ruhezustand getrennt", z => z.LaufwerkVerbunden = false, "laufwerk.verbinden", "Das Laufwerk ist bekannt, aber nicht verbunden.", "Wann hat es zuletzt funktioniert?") }),
+        new("t18", "VPN verbindet nicht", "schwer", "Herr Dr. Vogel, Geschäftsführung",
+            "„Ich sitze im Homeoffice und komme nicht ins Firmennetz. In einer Stunde ist die Telko.“", "Das VPN ist verbunden.",
+            z => z.Vpn, new[] {
+                U("kennwort", "VPN-Kennwort abgelaufen", z => z.VpnKennwortOk = false, "vpn.kennwort", "Lies die Meldung des VPN-Clients genau.", "Es geht um das Kennwort."),
+                U("zertifikat", "VPN-Zertifikat abgelaufen", z => z.VpnZertOk = false, "vpn.zertifikat", "Lies die Meldung des VPN-Clients genau.", "Es geht um ein Zertifikat."),
+                U("firewall", "Firewall blockiert den VPN-Client", z => z.VpnFirewallOk = false, "vpn.firewall", "Es gibt keine Fehlermeldung, nur eine Zeitüberschreitung.", "Prüfe, ob der Client durch die Firewall darf.") }),
+        new("t19", "Uhrzeit falsch, Webseiten melden Zertifikatsfehler", "mittel", "Frau Peters, Empfang",
+            "„Jeden Morgen steht auf dem PC wieder ein anderes Datum, und Webseiten warnen mich.“", "Datum und Uhrzeit stimmen.",
+            z => z.Zeit, new[] {
+                U("batterie", "Knopfzelle auf dem Mainboard leer", z => z.CmosOk = false, "uhr.batterie", "Merkt sich der PC die Zeit, wenn er aus ist?", "Die Uhr läuft im ausgeschalteten Zustand mit einer eigenen Batterie."),
+                U("zeitzone", "Falsche Zeitzone", z => z.ZeitzoneOk = false, "uhr.zeitzone", "Wie falsch geht die Uhr, und stimmt die Minute?", "Die Minuten stimmen, die Stunden nicht."),
+                U("dienst", "Zeitdienst beendet", z => z.ZeitDienst = false, "uhr.dienst", "Wird die Uhr noch abgeglichen?", "Die Uhr driftet langsam weg.") }),
+        new("t20", "Laptop lädt nicht", "mittel", "Herr Schäfer, Außendienst",
+            "„Der Akku ist leer und das Ladegerät tut nichts.“", "Der Laptop lädt.",
+            z => z.Laden, new[] {
+                U("netzteil", "Netzteil defekt", z => z.LadegeraetOk = false, "lade.neu", "Fang beim Netzteil an. Kommt etwas heraus?", "Miss die Spannung am Stecker."),
+                U("buchse", "Ladebuchse ausgeleiert", z => z.LadebuchseOk = false, "lade.buchse", "Netzteil und Akku scheinen zu stimmen. Wie sitzt der Stecker?", "Bewege den Stecker leicht."),
+                U("akku", "Akku verschlissen", z => z.AkkuOk = false, "akku.neu", "Das Netzteil liefert Spannung, der Akku nimmt sie nicht auf.", "Sieh dir den Zustand des Akkus an.") }),
+        new("t21", "Bildschirm flackert", "mittel", "Frau Albers, Konstruktion",
+            "„Das Bild flimmert, mir tun nach einer halben Stunde die Augen weh.“", "Das Bild steht ruhig.",
+            z => z.Anzeige, new[] {
+                U("hz", "Bildwiederholrate zu niedrig", z => z.WiederholrateOk = false, "anzeige.hz", "Prüfe erst die Software, dann das Kabel.", "Sieh dir die Anzeigeeinstellungen an."),
+                U("treiber", "Grafiktreiber fehlt", z => z.AnzeigeTreiberOk = false, "anzeige.treiber", "Prüfe erst die Software, dann das Kabel.", "Welcher Treiber ist für die Grafikkarte eingetragen?"),
+                U("kabel", "Bildschirmkabel defekt", z => z.FlimmerKabelOk = false, "anzeige.kabel", "Ändert sich das Flackern, wenn du etwas anfasst?", "Wackle am Bildschirmkabel.") }),
+        new("t22", "Excel stürzt ab", "mittel", "Herr Kraus, Buchhaltung",
+            "„Jedes Mal, wenn ich meine Monatsliste öffne, ist Excel weg.“", "Die Programme laufen stabil.",
+            z => z.Programme, new[] {
+                U("haengt", "Programm hängt", z => z.ProgrammHaengt = true, "programm.beenden", "Was sagt der Task-Manager zu dem Programm?", "Steht dort „Keine Rückmeldung“?"),
+                U("addin", "Defektes Add-In", z => z.AddInOk = false, "programm.addin", "Was steht in der Ereignisanzeige?", "Die Ereignisanzeige nennt ein Add-In."),
+                U("office", "Office-Installation beschädigt", z => z.OfficeOk = false, "programm.reparatur", "Betrifft es nur Excel oder auch andere Programme?", "Mehrere Office-Programme stürzen ab.") }),
+        new("t23", "Blue Screen nach Neustart", "schwer", "Frau Maier, Personalabteilung",
+            "„Gestern Abend nach den Updates kam ein blauer Bildschirm, und seitdem startet der Rechner immer wieder neu.“", "Windows startet normal.",
+            z => z.Windows, new[] {
+                U("treiber", "Fehlerhafter Treiber", z => z.TreiberOk = false, "bsod.treiber", "Lies den Stoppcode auf dem blauen Bildschirm.", "Die Datei im Stoppcode gehört zu einem Treiber."),
+                U("sys", "Beschädigte Systemdateien", z => z.SysdateienOk = false, "bsod.sfc", "Lies den Stoppcode auf dem blauen Bildschirm.", "Der Systemdateiprüfer kennt den Fehler."),
+                U("update", "Fehlerhaftes Windows-Update", z => z.UpdateOk = false, "bsod.update", "Wann hat der Fehler angefangen?", "Direkt nach dem letzten Update.") }),
     };
 }

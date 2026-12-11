@@ -81,6 +81,10 @@ public sealed class Sitzung
         if (Hinweise > 0) zeilen.Add($"Hinweise genutzt: {Hinweise} (je −10).");
         if (BlindRepariert) zeilen.Add("Repariert, ohne vorher etwas zu prüfen (−10).");
         zeilen.Add($"Materialkosten: {Kosten} €.");
+        if (Ursache.Workaround != null)
+            zeilen.Add((Ticket.Dringend ? "\nDRINGEND – Workaround, damit der Benutzer sofort weiterarbeiten kann:\n" : "\nWorkaround bis zur Reparatur:\n") + Ursache.Workaround);
+        if (Ursache.Anleitung != "")
+            zeilen.Add("\nSo behebst du es:\n" + Ursache.Anleitung);
         return new(true, richtig, p, Kosten, sterne, string.Join("\n", zeilen));
     }
 }
