@@ -21,7 +21,7 @@ public static class Tickets
     static Ursache U(string id, string name, Action<Zustand> e, string loesung, string h1, string h2)
         => new(id, name, e, loesung.Split(' '), h1, h2);
 
-    static readonly HashSet<string> DringendeFaelle = new() { "t1", "t5", "t9", "t15", "t16", "t17", "t18", "t23" };
+    static readonly HashSet<string> DringendeFaelle = new() { "t1", "t5", "t9", "t15", "t16", "t17", "t18", "t23", "t24", "t30" };
 
     /// <summary>Alle Fälle mit Lösungsanleitung und Workaround aus <see cref="Loesungen"/>.</summary>
     static IReadOnlyList<Ticket> alle;
@@ -181,5 +181,47 @@ public static class Tickets
                 U("treiber", "Fehlerhafter Treiber", z => z.TreiberOk = false, "bsod.treiber", "Lies den Stoppcode auf dem blauen Bildschirm.", "Die Datei im Stoppcode gehört zu einem Treiber."),
                 U("sys", "Beschädigte Systemdateien", z => z.SysdateienOk = false, "bsod.sfc", "Lies den Stoppcode auf dem blauen Bildschirm.", "Der Systemdateiprüfer kennt den Fehler."),
                 U("update", "Fehlerhaftes Windows-Update", z => z.UpdateOk = false, "bsod.update", "Wann hat der Fehler angefangen?", "Direkt nach dem letzten Update.") }),
+        new("t24", "Kamera und Mikrofon gehen in Teams nicht", "mittel", "Frau Reinhardt, Geschäftsleitung",
+            "„In fünf Minuten beginnt die Videokonferenz und die anderen sehen und hören mich nicht.“", "Kamera und Mikrofon funktionieren in Teams.",
+            z => z.Konferenz, new[] {
+                U("datenschutz", "Kamerazugriff für Apps ausgeschaltet", z => z.KamZugriff = false, "kamera.zugriff", "Teams meldet „Keine Kamera gefunden“. Sieh nach, ob Windows der App die Kamera erlaubt.", "Die Datenschutz-Einstellungen entscheiden, welche Apps die Kamera nutzen dürfen."),
+                U("blende", "Kamera-Blende zugeschoben", z => z.KamAbdeckungOffen = false, "kamera.abdeckung", "Teams findet die Kamera, das Bild ist schwarz.", "Sieh dir die Kamera selbst an."),
+                U("mikro", "Falsches Mikrofon als Standard", z => z.MikroGeraetOk = false, "mikro.geraet", "Das Bild stimmt, nur der Ton fehlt.", "Welches Eingabegerät ist in Windows gewählt?") }),
+        new("t25", "Remotedesktop verbindet nicht", "mittel", "Herr Lindner, Homeoffice",
+            "„Ich will mich auf meinen Büro-PC schalten, aber die Verbindung kommt nicht zustande.“", "Die Remotedesktop-Verbindung steht.",
+            z => z.Rdp, new[] {
+                U("aus", "Remotedesktop am Zielrechner ausgeschaltet", z => z.RdpAn = false, "rdp.ein", "Der Zielrechner ist erreichbar. Lauscht er auf Port 3389?", "Sieh in den Remoteeinstellungen des Zielrechners nach."),
+                U("firewall", "Firewall blockiert Port 3389", z => z.RdpFirewall = false, "rdp.firewall", "Der Dienst ist an, es kommt trotzdem keine Verbindung.", "Prüfe die Firewall-Regeln des Zielrechners."),
+                U("gruppe", "Benutzer nicht in der Gruppe Remotedesktopbenutzer", z => z.RdpBerechtigt = false, "rdp.gruppe", "Die Verbindung steht kurz, dann scheitert die Anmeldung.", "Lies die Meldung bei der Anmeldung genau.") }),
+        new("t26", "Datensicherung schlägt fehl", "mittel", "Frau Neumann, Buchhaltung",
+            "„Seit drei Nächten meldet die Sicherung einen Fehler. Ich hätte gern wieder ein sauberes Backup.“", "Die Sicherung läuft erfolgreich durch.",
+            z => z.Backup, new[] {
+                U("nas", "NAS ohne Strom", z => z.NasAn = false, "nas.ein", "Lies das Sicherungsprotokoll. Ist das Ziel überhaupt da?", "Sieh dir das Gerät im Büro an."),
+                U("voll", "Sicherungsziel ist voll", z => z.BackupZielVoll = true, "backup.aufraeumen", "Das Ziel ist erreichbar. Passt die Sicherung noch hinein?", "Das Protokoll nennt den freien Platz."),
+                U("kennwort", "Kennwort des Sicherungskontos geändert", z => z.BackupKennwortOk = false, "backup.kennwort", "Das Ziel ist erreichbar und hat Platz. Wer lässt die Sicherung nicht herein?", "Lies die Fehlermeldung im Protokoll genau.") }),
+        new("t27", "USB-Geräte werden nicht erkannt", "leicht", "Herr Böhm, Lager",
+            "„Mein Scanner reagiert nicht mehr, und ein Stick wird auch nicht gefunden.“", "Die USB-Geräte werden erkannt.",
+            z => z.Usb, new[] {
+                U("port", "USB-Anschluss defekt", z => z.UsbPortOk = false, "usb.port", "Betrifft es alle Anschlüsse oder nur einen?", "Stecke das Gerät an einen anderen Anschluss."),
+                U("hub", "USB-Hub ohne Netzteil", z => z.HubStrom = false, "usb.hub", "Hängen die Geräte an einem Hub?", "Leuchtet die Lampe am Hub?"),
+                U("energie", "Windows schaltet USB-Geräte ab", z => z.UsbSparen = true, "usb.energie", "Es ging gestern noch. Was passiert nach einiger Zeit ohne Nutzung?", "Sieh dir die Energieoptionen an.") }),
+        new("t28", "Bluetooth-Headset verbindet nicht", "leicht", "Frau Jäger, Kundenservice",
+            "„Mein Headset findet den PC nicht. Ich muss gleich telefonieren.“", "Das Headset ist am PC verbunden.",
+            z => z.Bluetooth, new[] {
+                U("bt", "Bluetooth am PC ausgeschaltet", z => z.BtAn = false, "bt.ein", "Prüfe zuerst, ob der PC überhaupt funkt.", "Sieh in den Bluetooth-Einstellungen nach."),
+                U("akku", "Akku des Headsets leer", z => z.HeadsetAkku = false, "headset.laden", "Der PC ist in Ordnung. Wie sieht es am Headset aus?", "Leuchtet am Headset eine Lampe?"),
+                U("handy", "Headset noch mit dem Handy verbunden", z => z.HeadsetFrei = false, "bt.koppeln", "Das Headset ist an und der PC funkt. Wer hält es fest?", "Das Headset wird gefunden, aber nicht gekoppelt.") }),
+        new("t29", "Webseite zeigt falsche Inhalte", "mittel", "Herr Winkler, Einkauf",
+            "„Unser Intranet zeigt Unsinn, beim Kollegen nebenan sieht dieselbe Seite normal aus.“", "Die Webseite wird richtig angezeigt.",
+            z => z.Browser, new[] {
+                U("cache", "Browser-Cache veraltet", z => z.BrowserCacheOk = false, "browser.cache", "Beim Kollegen geht es. Was ist an deinem Browser anders?", "Probiere Strg+F5."),
+                U("erweiterung", "Störende Browser-Erweiterung", z => z.BrowserErweiterungOk = false, "browser.erweiterung", "Wie sieht die Seite im privaten Fenster aus?", "Prüfe die installierten Erweiterungen."),
+                U("hosts", "Fremder Eintrag in der hosts-Datei", z => z.HostsOk = false, "hosts.reparieren", "Auch ein anderer Browser zeigt die falsche Seite.", "Wohin führt der Name wirklich? Sieh dir die hosts-Datei an.") }),
+        new("t30", "Beamer zeigt kein Bild", "leicht", "Herr Sommer, Vertrieb",
+            "„Ich habe in zehn Minuten die Kundenpräsentation und der Beamer bleibt dunkel.“", "Der Beamer zeigt das Bild des Laptops.",
+            z => z.Beamer, new[] {
+                U("modus", "Anzeigemodus nur PC-Bildschirm", z => z.BeamerModusOk = false, "beamer.modus", "Der Beamer hat Strom und das Kabel steckt. Wie verteilt Windows das Bild?", "Drücke Win+P."),
+                U("kabel", "Adapter am Laptop locker", z => z.BeamerKabelOk = false, "beamer.kabel", "Der Beamer meldet keine Quelle. Folge dem Bild nach hinten.", "Prüfe den Adapter am Laptop."),
+                U("quelle", "Beamer auf falschem Eingang", z => z.BeamerQuelleOk = false, "beamer.quelle", "Der Beamer läuft und meldet etwas.", "Vergleiche den gewählten Eingang mit dem Anschluss.") }),
     };
 }

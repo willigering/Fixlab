@@ -44,6 +44,14 @@ public sealed class Zustand
     public bool ServerOk = true, BerechtigungOk = true, LaufwerkVerbunden = true;
     public bool VpnZertOk = true, VpnFirewallOk = true, VpnKennwortOk = true;
     public bool LadegeraetOk = true, LadebuchseOk = true, AkkuOk = true;
+    // Konferenz, Remote, Sicherung, USB, Bluetooth, Browser, Beamer
+    public bool KamZugriff = true, KamAbdeckungOffen = true, MikroGeraetOk = true;
+    public bool RdpAn = true, RdpFirewall = true, RdpBerechtigt = true;
+    public bool NasAn = true, BackupZielVoll = false, BackupKennwortOk = true;
+    public bool UsbPortOk = true, HubStrom = true, UsbSparen = false;
+    public bool BtAn = true, HeadsetAkku = true, HeadsetFrei = true;
+    public bool BrowserCacheOk = true, BrowserErweiterungOk = true, HostsOk = true;
+    public bool BeamerModusOk = true, BeamerKabelOk = true, BeamerQuelleOk = true;
 
     public bool Strom => LeisteAn && Stromkabel && NetzteilSchalter && NetzteilOk;
     public bool Startet => Strom && TasterOk;
@@ -85,6 +93,13 @@ public sealed class Zustand
     public bool Laden => LadegeraetOk && LadebuchseOk && AkkuOk;
     public bool Anzeige => Windows && WiederholrateOk && AnzeigeTreiberOk && FlimmerKabelOk;
     public bool Programme => Windows && !ProgrammHaengt && AddInOk && OfficeOk;
+    public bool Konferenz => Windows && KamZugriff && KamAbdeckungOffen && MikroGeraetOk;
+    public bool Rdp => Windows && ImLan && RdpAn && RdpFirewall && RdpBerechtigt;
+    public bool Backup => Windows && ImLan && NasAn && !BackupZielVoll && BackupKennwortOk;
+    public bool Usb => Windows && UsbPortOk && HubStrom && !UsbSparen;
+    public bool Bluetooth => Windows && BtAn && HeadsetAkku && HeadsetFrei;
+    public bool Browser => Internet && BrowserCacheOk && BrowserErweiterungOk && HostsOk;
+    public bool Beamer => Windows && BeamerModusOk && BeamerKabelOk && BeamerQuelleOk;
 
     /// <summary>Was auf dem Monitor zu sehen ist.</summary>
     public string Bildschirm()

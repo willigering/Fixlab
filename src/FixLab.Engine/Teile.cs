@@ -282,6 +282,84 @@ public static class Teile
         new("akku", "Laptop-Akku", "Laptop", "Akkuzustand lesen",
             z => Ja(z.AkkuOk, "Akku 94 % Gesundheit, lädt normal.", "Der Akku ist aufgebläht, Verschleiß 71 %. Ladestand 0 % trotz angeschlossenem Netzteil."),
             new[] { A("akku.neu", "Akku tauschen", z => z.AkkuOk = true, "Neuer Akku eingebaut.", 60) }),
+
+        // ---------------------------------------------------- Konferenz, Remote, Sicherung, USB, Bluetooth, Browser, Beamer
+        new("datenschutz", "Datenschutz-Einstellungen", "Windows", "Kamera- und Mikrofonzugriff ansehen",
+            z => !z.Windows ? "Windows läuft nicht."
+                : Ja(z.KamZugriff, "Kamerazugriff für Apps: An. Mikrofonzugriff für Apps: An.", "Kamerazugriff für Apps: Aus. Teams meldet „Keine Kamera gefunden“."),
+            new[] { A("kamera.zugriff", "Kamerazugriff für Apps einschalten", z => z.KamZugriff = true, "Apps dürfen die Kamera wieder nutzen.", 0, true) }),
+        new("webcam", "Webcam", "Gerät", "Kamera ansehen",
+            z => Ja(z.KamAbdeckungOffen, "Die Kamera ist frei, das Objektiv ist offen.", "Der kleine Blendenschieber über dem Objektiv ist zugeschoben."),
+            new[] { A("kamera.abdeckung", "Blende öffnen", z => z.KamAbdeckungOffen = true, "Die Blende ist offen.") }),
+        new("mikrofon", "Mikrofon und Headset", "Windows", "Soundeinstellungen, Eingabe öffnen",
+            z => !z.Windows ? "Windows läuft nicht."
+                : Ja(z.MikroGeraetOk, "Standard-Eingabegerät: Headset-Mikrofon, der Pegel schlägt aus.", "Standard-Eingabegerät: „Stereomix“. Der Pegel des Headset-Mikrofons bleibt flach, es ist nicht als Standard gewählt."),
+            new[] { A("mikro.geraet", "Headset-Mikrofon als Standard wählen", z => z.MikroGeraetOk = true, "Das Headset-Mikrofon ist Standard.", 0, true) }),
+        new("rdp", "Remotedesktop-Einstellungen", "Windows", "Systemeigenschaften des Zielrechners öffnen",
+            z => !z.Windows ? "Windows läuft nicht."
+                : !z.RdpAn ? "„Remoteverbindungen mit diesem Computer zulassen“ ist ausgeschaltet. Der Port 3389 ist geschlossen."
+                : !z.RdpFirewall ? "Remotedesktop ist erlaubt, aber die Firewall blockiert den Port 3389 für eingehende Verbindungen."
+                : !z.RdpBerechtigt ? "Remotedesktop läuft, die Anmeldung scheitert: „Der Benutzer ist nicht Mitglied der Gruppe Remotedesktopbenutzer.“"
+                : "Remotedesktop ist erlaubt, Firewall-Regel aktiv, der Benutzer ist in der Gruppe Remotedesktopbenutzer.",
+            new[] {
+                A("rdp.ein", "Remoteverbindungen zulassen", z => z.RdpAn = true, "Remoteverbindungen sind erlaubt.", 0, true),
+                A("rdp.firewall", "Firewall-Regel für Remotedesktop aktivieren", z => z.RdpFirewall = true, "Die Regel ist aktiv.", 0, true),
+                A("rdp.gruppe", "Benutzer zur Gruppe Remotedesktopbenutzer hinzufügen", z => z.RdpBerechtigt = true, "Der Benutzer ist in der Gruppe.", 0, true) }),
+        new("nas", "NAS im Büro", "Server", "Gerät ansehen",
+            z => Ja(z.NasAn, "Die Betriebslampe leuchtet grün, die Festplatten arbeiten.", "Keine Lampe, das Netzteil des NAS ist ausgesteckt."),
+            new[] { A("nas.ein", "Netzteil einstecken und einschalten", z => z.NasAn = true, "Das NAS startet.") }),
+        new("backup", "Datensicherung", "Windows", "Sicherungsprotokoll lesen",
+            z => !z.Windows ? "Windows läuft nicht."
+                : !z.NasAn ? "Sicherung fehlgeschlagen: Das Ziel \\\\NAS\\Backup ist nicht erreichbar."
+                : z.BackupZielVoll ? "Sicherung fehlgeschlagen: Auf dem Ziel sind nur noch 0,2 GB frei, die Sicherung braucht 30 GB."
+                : !z.BackupKennwortOk ? "Sicherung fehlgeschlagen: „Anmeldung am Ziel abgelehnt.“ Das Kennwort des Sicherungskontos wurde geändert."
+                : "Letzte Sicherung: heute 02:00 Uhr, erfolgreich.",
+            new[] {
+                A("backup.aufraeumen", "Alte Sicherungen löschen", z => z.BackupZielVoll = false, "Alte Sicherungen sind gelöscht, 400 GB sind frei.", 0, true),
+                A("backup.kennwort", "Kennwort des Sicherungskontos eintragen", z => z.BackupKennwortOk = true, "Das Kennwort ist neu eingetragen.", 0, true) }),
+        new("usbport", "USB-Anschluss", "Gehäuse", "Gerät an einem anderen Anschluss testen",
+            z => Ja(z.UsbPortOk, "Das Gerät wird an allen Anschlüssen erkannt.", "Am vorderen Anschluss passiert nichts, an einem anderen Anschluss wird das Gerät erkannt."),
+            new[] { A("usb.port", "Anderen Anschluss benutzen", z => z.UsbPortOk = true, "Das Gerät steckt am funktionierenden Anschluss.") }),
+        new("usbhub", "USB-Hub", "Gerät", "Hub ansehen",
+            z => Ja(z.HubStrom, "Die Lampe am Hub leuchtet, das Netzteil steckt.", "Die Lampe am Hub ist aus, das Netzteil des Hubs steckt nicht."),
+            new[] { A("usb.hub", "Netzteil des Hubs einstecken", z => z.HubStrom = true, "Der Hub hat Strom.") }),
+        new("usbenergie", "Energieoptionen", "Windows", "Energieoptionen öffnen",
+            z => !z.Windows ? "Windows läuft nicht."
+                : Ja(!z.UsbSparen, "USB-Energiesparen: deaktiviert, Geräte bleiben an.", "„USB selective suspend“ ist aktiv. Windows schaltet unbenutzte USB-Geräte ab, sie kommen nicht zurück."),
+            new[] { A("usb.energie", "USB-Energiesparen ausschalten", z => z.UsbSparen = false, "USB-Energiesparen ist aus.", 0, true) }),
+        new("bluetooth", "Windows-Bluetooth", "Windows", "Bluetooth-Einstellungen öffnen",
+            z => !z.Windows ? "Windows läuft nicht."
+                : !z.BtAn ? "Bluetooth ist ausgeschaltet."
+                : !z.HeadsetFrei ? "Das Headset wird gefunden, die Kopplung scheitert: Es ist noch mit dem Diensthandy verbunden."
+                : "Bluetooth ist an, das Headset ist gekoppelt.",
+            new[] {
+                A("bt.ein", "Bluetooth einschalten", z => z.BtAn = true, "Bluetooth ist an.", 0, true),
+                A("bt.koppeln", "Am Handy trennen und neu koppeln", z => z.HeadsetFrei = true, "Das Headset ist am PC gekoppelt.", 0, true) }),
+        new("headset", "Bluetooth-Headset", "Gerät", "Headset ansehen",
+            z => Ja(z.HeadsetAkku, "Die Lampe leuchtet blau, der Akku ist voll.", "Keine Lampe. Der Akku ist leer."),
+            new[] { A("headset.laden", "Headset laden", z => z.HeadsetAkku = true, "Das Headset ist geladen.") }),
+        new("browser", "Browser", "Windows", "Browser-Einstellungen öffnen",
+            z => !z.Windows ? "Windows läuft nicht."
+                : !z.BrowserCacheOk ? "Webseiten zeigen alte Inhalte und Anmeldungen hängen. Der Cache ist 6 GB groß, Seiten laden bei Strg+F5 richtig."
+                : !z.BrowserErweiterungOk ? "Die Erweiterung „Preisvergleich Plus“ verändert Seiten. Im privaten Fenster ohne Erweiterungen sieht alles richtig aus."
+                : "Cache klein, nur die erlaubten Erweiterungen sind aktiv.",
+            new[] {
+                A("browser.cache", "Cache und Cookies löschen", z => z.BrowserCacheOk = true, "Der Cache ist geleert.", 0, true),
+                A("browser.erweiterung", "Erweiterung entfernen", z => z.BrowserErweiterungOk = true, "Die Erweiterung ist entfernt.", 0, true) }),
+        new("hosts", "hosts-Datei", "Windows", "C:\\Windows\\System32\\drivers\\etc\\hosts lesen",
+            z => !z.Windows ? "Windows läuft nicht."
+                : Ja(z.HostsOk, "Die Datei enthält nur Kommentare.", "Die Datei leitet intranet.firma.de auf die Adresse 10.9.9.9 um. Ein Programm hat den Eintrag angelegt."),
+            new[] { A("hosts.reparieren", "Fremden Eintrag entfernen", z => z.HostsOk = true, "Der Eintrag ist entfernt.", 0, true) }),
+        new("anzeigemodus", "Anzeigemodus (Win+P)", "Windows", "Projektionsmenü öffnen",
+            z => !z.Windows ? "Windows läuft nicht."
+                : Ja(z.BeamerModusOk, "Modus: Duplizieren. Der Beamer zeigt das Bild des PCs.", "Modus: Nur PC-Bildschirm. Der zweite Anzeigeanschluss ist ausgeschaltet."),
+            new[] { A("beamer.modus", "Modus „Duplizieren“ wählen", z => z.BeamerModusOk = true, "Das Bild geht auch an den Beamer.", 0, true) }),
+        new("beamerkabel", "Beamer-Kabel und Adapter", "Gerät", "Stecker prüfen",
+            z => Ja(z.BeamerKabelOk, "Der HDMI-Adapter sitzt fest am Laptop und am Kabel.", "Der Adapter am Laptop hängt halb heraus."),
+            new[] { A("beamer.kabel", "Adapter fest einstecken", z => z.BeamerKabelOk = true, "Der Adapter sitzt fest.") }),
+        new("beamerquelle", "Beamer-Eingang", "Gerät", "Beamer-Menü ansehen",
+            z => Ja(z.BeamerQuelleOk, "Der Beamer steht auf Quelle HDMI 1, dort steckt das Kabel.", "Der Beamer steht auf Quelle VGA. Dort steckt nichts, es erscheint „Kein Signal“."),
+            new[] { A("beamer.quelle", "Quelle HDMI 1 wählen", z => z.BeamerQuelleOk = true, "Der Beamer zeigt das Bild.") }),
     };
 
     public static Teil Finden(string id) => Alle.First(t => t.Id == id);

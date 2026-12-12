@@ -35,7 +35,7 @@ public static class Pruefungen
                 Soll(u.Anleitung.Length > 20, $"{t.Id}/{u.Id}: Lösungsanleitung fehlt");
                 Soll(!t.Dringend || !string.IsNullOrWhiteSpace(u.Workaround), $"{t.Id}/{u.Id}: dringender Fall ohne Workaround");
             }
-        Soll(Tickets.Alle.Count >= 23, "zu wenige Fälle");
+        Soll(Tickets.Alle.Count >= 30, "zu wenige Fälle");
 
         var dns = Sitzung.Zufaellig(Tickets.Alle[3], new Random(1));
         var d = new Sitzung(Tickets.Alle[3], 0);
