@@ -115,5 +115,33 @@ public static class Loesungen
         ["t23/treiber"] = L("1. Windows-Wiederherstellungsumgebung öffnen, abgesicherter Modus.\n2. Im Geräte-Manager den Treiber zurücksetzen.\n3. Normal starten.", "Ersatzgerät nutzen und das Problem parallel beheben, die Daten bleiben unversehrt."),
         ["t23/sys"] = L("1. Wiederherstellungsumgebung öffnen, Eingabeaufforderung.\n2. sfc /scannow und DISM /Online /Cleanup-Image /RestoreHealth ausführen.\n3. Neu starten.", "Ersatzgerät nutzen. Die Daten liegen noch auf der SSD."),
         ["t23/update"] = L("1. Wiederherstellungsumgebung öffnen, „Updates deinstallieren“.\n2. Das letzte Qualitätsupdate entfernen.\n3. Updates bis zum Hotfix pausieren.", "Ersatzgerät nutzen, bis das Update entfernt ist."),
+        // t24 Teams
+        ["t24/datenschutz"] = L("1. Einstellungen, „Datenschutz und Sicherheit“, „Kamera“.\n2. „Kamerazugriff“ und „Apps den Zugriff erlauben“ einschalten.\n3. Teams neu starten.", "Sofort per Handy-App an der Konferenz teilnehmen, bis der Zugriff erlaubt ist."),
+        ["t24/blende"] = L("1. Den kleinen Schieber über dem Kameraobjektiv öffnen.\n2. In Teams das Bild prüfen.", "Mit dem Handy oder dem Laptop eines Kollegen beitreten."),
+        ["t24/mikro"] = L("1. Einstellungen, „System“, „Ton“, Eingabe.\n2. Das Headset-Mikrofon als Standard wählen.\n3. In Teams unter „Geräte“ dasselbe Mikrofon einstellen.", "Per Telefoneinwahl in die Konferenz gehen, bis das Mikrofon eingestellt ist."),
+        // t25 Remotedesktop
+        ["t25/aus"] = L("1. Am Zielrechner Einstellungen, „System“, „Remotedesktop“.\n2. Remotedesktop einschalten.\n3. Erneut verbinden.", "Per VPN und Fernwartungstool eines Kollegen arbeiten, bis es läuft."),
+        ["t25/firewall"] = L("1. Windows-Firewall mit erweiterter Sicherheit öffnen.\n2. Die eingehende Regel „Remotedesktop (TCP-In)“ aktivieren.\n3. Erneut verbinden.", null),
+        ["t25/gruppe"] = L("1. Am Zielrechner „Remotedesktopbenutzer auswählen“ öffnen.\n2. Den Benutzer hinzufügen.\n3. Erneut verbinden.", null),
+        // t26 Backup
+        ["t26/nas"] = L("1. Das NAS ansehen: Die Lampe ist aus.\n2. Netzteil einstecken und einschalten.\n3. Eine Sicherung von Hand starten.", "Die wichtigsten Ordner von Hand auf einen USB-Datenträger kopieren."),
+        ["t26/voll"] = L("1. Das freie Volumen am Ziel prüfen.\n2. Alte Sicherungen löschen oder die Aufbewahrungsdauer verkürzen.\n3. Eine Sicherung von Hand starten.", "Die wichtigsten Ordner übergangsweise auf eine externe Platte kopieren."),
+        ["t26/kennwort"] = L("1. Systemsteuerung, Sicherung, Einstellungen.\n2. Das neue Kennwort des Sicherungskontos eintragen.\n3. Eine Sicherung von Hand starten.", null),
+        // t27 USB
+        ["t27/port"] = L("1. Das Gerät an einen anderen Anschluss stecken.\n2. Den defekten Anschluss melden und markieren.", null),
+        ["t27/hub"] = L("1. Netzteil des Hubs einstecken.\n2. Geräte neu erkennen lassen.", "Das Gerät direkt am PC einstecken."),
+        ["t27/energie"] = L("1. Energieoptionen, „Erweiterte Einstellungen“, „USB-Einstellungen“.\n2. „Selektive USB-Energiesparfunktion“ deaktivieren.\n3. Geräte neu einstecken.", "Das Gerät einmal ab- und wieder anstecken."),
+        // t28 Bluetooth
+        ["t28/bt"] = L("1. Schnelleinstellungen öffnen.\n2. Bluetooth einschalten.\n3. Das Headset verbinden.", "Das Headset per Kabel anschließen."),
+        ["t28/akku"] = L("1. Headset mit dem Ladekabel laden.\n2. Nach ein paar Minuten erneut koppeln.", "Mit dem kabelgebundenen Ersatzheadset arbeiten."),
+        ["t28/handy"] = L("1. Am Handy die Verbindung zum Headset trennen.\n2. Am PC das Headset koppeln.", null),
+        // t29 Browser
+        ["t29/cache"] = L("1. Strg+Umschalt+Entf drücken.\n2. Cache und Cookies löschen.\n3. Seite neu laden.", "Die Seite im privaten Fenster öffnen."),
+        ["t29/erweiterung"] = L("1. Browser, „Erweiterungen“ öffnen.\n2. Die störende Erweiterung entfernen.\n3. Seite neu laden.", "Die Seite im privaten Fenster öffnen."),
+        ["t29/hosts"] = L("1. Editor als Administrator öffnen.\n2. Die Datei hosts bearbeiten und den fremden Eintrag löschen.\n3. Mit ipconfig /flushdns den Namenscache leeren.", null),
+        // t30 Beamer
+        ["t30/modus"] = L("1. Windows-Taste und P drücken.\n2. „Duplizieren“ wählen.", "Die Präsentation als PDF auf einem USB-Stick mitnehmen und am Raum-PC öffnen."),
+        ["t30/kabel"] = L("1. Den Adapter am Laptop fest einstecken.\n2. Win+P: Duplizieren wählen.", "Die Präsentation als PDF auf einem USB-Stick mitnehmen und am Raum-PC öffnen."),
+        ["t30/quelle"] = L("1. Am Beamer die Quellentaste drücken.\n2. „HDMI 1“ wählen.", "Die Präsentation als PDF auf einem USB-Stick mitnehmen und am Raum-PC öffnen."),
     };
 }
