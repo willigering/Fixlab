@@ -1,3 +1,8 @@
+FixLab 1.4.1
+
+- Flexibles Fensterlayout: Auftragsbereich und Werkzeugbereich lassen sich mit den Teilern verbreitern oder verschmälern, über die Knöpfe „Auftrag“ und „Werkzeuge“ (Strg+1, Strg+2) ein- und ausklappen, mit „Fokus“ (Strg+3) auf die Werkbank beschränken und mit „Layout zurücksetzen“ (Strg+0) wiederherstellen. Die Aufteilung wird pro Rechner gemerkt.
+- Das Fenster darf jetzt kleiner werden (ab 860 × 560); bei wenig Platz werden die Seitenbereiche schmaler, statt sich zu überlappen.
+
 FixLab 1.4.0
 
 - Bewertete Fälle (LAN geht Internet nicht, Pop-ups und Ransomware, Datensicherung, Ransomware-Fall): Beim Dokumentieren wählst du den Befund, der die Ursache belegt, und begründest sie in einem Satz. Nach der Reparatur zählt die Gegenprobe. Falsche Wahl, fehlende Begründung und fehlende Gegenprobe kosten Punkte und stehen in der Auswertung.
