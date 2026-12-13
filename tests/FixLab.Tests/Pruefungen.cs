@@ -55,6 +55,17 @@ public static class Pruefungen
             for (int i = 0; i < t.Ursachen.Count; i++)
                 foreach (var b in Terminal.Befehle) Terminal.Ausfuehren(new Sitzung(t, i), b.EndsWith(' ') ? b + "google.de" : b);
 
+        // Layout: Grenzen, Fokus, kaputte Datei.
+        var lay = new Layout { Auftrag = 5000, Werkzeuge = 10 }.Gesund();
+        Soll(lay.Auftrag == Layout.Maximum && lay.Werkzeuge == Layout.Minimum, "Layout: Breiten werden nicht begrenzt");
+        lay.FokusUmschalten();
+        Soll(lay.AuftragZu && lay.WerkzeugeZu, "Layout: Fokus schließt nicht beide Bereiche");
+        lay.FokusUmschalten();
+        Soll(!lay.AuftragZu && !lay.WerkzeugeZu, "Layout: zweiter Fokus öffnet nicht wieder");
+        Soll(Layout.AusJson("{kaputt").Auftrag == Layout.AuftragStandard && Layout.AusJson(null).Werkzeuge == Layout.WerkzeugeStandard, "Layout: kaputte Datei muss Standard ergeben");
+        var rund = Layout.AusJson(new Layout { Auftrag = 400, WerkzeugeZu = true }.ZuJson());
+        Soll(rund.Auftrag == 400 && rund.WerkzeugeZu, "Layout: Speichern und Laden verliert Werte");
+
         // Proxy: WinHTTP und Browser-Proxy sind verschieden.
         var proxy = new Sitzung(Tickets.Alle[3], 2);
         Soll(Text(proxy, "netsh winhttp show proxy").Contains("Direktzugriff"), "Proxy-Fall: WinHTTP muss Direktzugriff zeigen");

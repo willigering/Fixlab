@@ -29,6 +29,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         Eingabe.PreviewKeyDown += Eingabe_Taste;
         PreviewKeyDown += Fenster_Taste;
+        Loaded += (_, _) => LayoutLaden();
         ChiquitaChat.Anbinden(TerminalKarte, () => new ChiquitaKontext("FixLab", "", Ausgabe.Text,
             $"Simulierte Störung. Ticket: {sitzung.Ticket.Titel}. {sitzung.Ticket.Text}\nMonitor: {sitzung.Zustand.Bildschirm()}\n"
             + string.Join("\n", sitzung.Protokoll)));
@@ -236,6 +237,7 @@ public partial class MainWindow : Window
 
     void Fenster_Taste(object sender, KeyEventArgs e)
     {
+        if (LayoutTaste(e)) { e.Handled = true; return; }
         if (e.Key == Key.T && (Keyboard.Modifiers & ModifierKeys.Control) != 0) { TerminalUmschalten(); e.Handled = true; }
         else if (e.Key == Key.Escape && TerminalKarte.Visibility == Visibility.Visible) { TerminalUmschalten(false); e.Handled = true; }
     }
