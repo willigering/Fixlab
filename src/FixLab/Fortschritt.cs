@@ -21,6 +21,15 @@ public sealed class Fortschritt
 
     static string datei;
 
+    /// <summary>Hinweis vom Start: globaler Ordner nicht erreichbar (lokaler Ersatz), Konflikt gesichert usw.</summary>
+    public static string StartHinweis { get; private set; }
+
+    /// <summary>Letzter Schreibfehler beim Speichern, sonst null.</summary>
+    public static string LetzterFehler { get; private set; }
+
+    /// <summary>Datei, in die gerade gespeichert wird.</summary>
+    public static string Speicherort => Datei;
+
     static string Datei
     {
         get
@@ -28,8 +37,12 @@ public sealed class Fortschritt
             if (datei != null) return datei;
             var lokal = Path.Combine(Ordner, "fortschritt.json");
             // Der Testlauf bleibt in seinem eigenen Ordner.
-            return datei = Environment.GetEnvironmentVariable("FIXLAB_DATEN") != null
-                ? lokal : GlobalerLernstand.Ermitteln("FixLab", lokal, lokal).Datei;
+            if (Environment.GetEnvironmentVariable("FIXLAB_DATEN") != null) return datei = lokal;
+            var start = GlobalerLernstand.Ermitteln("FixLab", lokal, lokal);
+            StartHinweis = start.Hinweis;
+            if (start.Hinweis != null && start.Datei == lokal && start.Global)
+                StartHinweis += " Lokaler Speicherort: " + lokal;
+            return datei = start.Datei;
         }
     }
 
@@ -43,7 +56,14 @@ public sealed class Fortschritt
     {
         if (Beste.TryGetValue(ticket, out var alt) && alt >= punkte) return;
         Beste[ticket] = punkte;
-        try { GlobalerLernstand.AtomarSchreiben(Datei, JsonSerializer.Serialize(this)); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        try
+        {
+            GlobalerLernstand.AtomarSchreiben(Datei, JsonSerializer.Serialize(this));
+            LetzterFehler = null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            LetzterFehler = "Der Fortschritt konnte nicht gespeichert werden (" + Datei + "): " + ex.Message;
+        }
     }
 }

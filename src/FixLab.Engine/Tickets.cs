@@ -203,10 +203,10 @@ public static class Tickets
                 U("gruppe", "Benutzer nicht in der Gruppe Remotedesktopbenutzer", z => z.RdpBerechtigt = false, "rdp.gruppe", "Die Verbindung steht kurz, dann scheitert die Anmeldung.", "Lies die Meldung bei der Anmeldung genau.") }),
         new("t26", "Datensicherung schlägt fehl", "mittel", "Frau Neumann, Buchhaltung",
             "„Seit drei Nächten meldet die Sicherung einen Fehler. Ich hätte gern wieder ein sauberes Backup.“", "Die Sicherung läuft erfolgreich durch und eine Testwiederherstellung gelingt.",
-            z => z.Backup && z.RestoreGetestet, new[] {
-                U("nas", "NAS ohne Strom", z => z.NasAn = false, "nas.ein backup.restoretest", "Lies das Sicherungsprotokoll. Ist das Ziel überhaupt da?", "Sieh dir das Gerät im Büro an."),
-                U("voll", "Sicherungsziel ist voll", z => z.BackupZielVoll = true, "backup.aufraeumen backup.restoretest", "Das Ziel ist erreichbar. Passt die Sicherung noch hinein?", "Das Protokoll nennt den freien Platz."),
-                U("kennwort", "Kennwort des Sicherungskontos geändert", z => z.BackupKennwortOk = false, "backup.kennwort backup.restoretest", "Das Ziel ist erreichbar und hat Platz. Wer lässt die Sicherung nicht herein?", "Lies die Fehlermeldung im Protokoll genau.") }),
+            z => z.Backup && (!z.RestoreErforderlich || z.RestoreGetestet), new[] {
+                U("nas", "NAS ohne Strom", z => { z.NasAn = false; z.RestoreErforderlich = true; }, "nas.ein backup.restoretest", "Lies das Sicherungsprotokoll. Ist das Ziel überhaupt da?", "Sieh dir das Gerät im Büro an."),
+                U("voll", "Sicherungsziel ist voll", z => { z.BackupZielVoll = true; z.RestoreErforderlich = true; }, "backup.aufraeumen backup.restoretest", "Das Ziel ist erreichbar. Passt die Sicherung noch hinein?", "Das Protokoll nennt den freien Platz."),
+                U("kennwort", "Kennwort des Sicherungskontos geändert", z => { z.BackupKennwortOk = false; z.RestoreErforderlich = true; }, "backup.kennwort backup.restoretest", "Das Ziel ist erreichbar und hat Platz. Wer lässt die Sicherung nicht herein?", "Lies die Fehlermeldung im Protokoll genau.") }),
         new("t27", "USB-Geräte werden nicht erkannt", "leicht", "Herr Böhm, Lager",
             "„Mein Scanner reagiert nicht mehr, und ein Stick wird auch nicht gefunden.“", "Die USB-Geräte werden erkannt.",
             z => z.Usb, new[] {
@@ -233,8 +233,8 @@ public static class Tickets
                 U("quelle", "Beamer auf falschem Eingang", z => z.BeamerQuelleOk = false, "beamer.quelle", "Der Beamer läuft und meldet etwas.", "Vergleiche den gewählten Eingang mit dem Anschluss.") }),
         new("t31", "Dateien verschlüsselt, Lösegeldforderung", "schwer", "Frau Albrecht, Personalabteilung",
             "„Auf meinem Desktop liegt eine Forderung, und alle Dokumente heißen jetzt .locked. Ich habe nichts mehr angefasst.“", "Der Rechner ist eingedämmt, gemeldet und sauber neu aufgesetzt.",
-            z => z.Sicher && z.Isoliert && z.Gemeldet, new[] {
-                U("mail", "Anhang einer Phishing-Mail geöffnet", z => z.Ransomware = true, "defender.isolieren defender.melden defender.neu", "Was kommt zuerst: Daten retten oder die Ausbreitung stoppen?", "Trenne den Rechner vom Netz und informiere die IT-Sicherheit, bevor du etwas wiederherstellst."),
-                U("usb", "Infizierter USB-Stick angesteckt", z => { z.Ransomware = true; z.UsbStick = true; }, "defender.isolieren defender.melden defender.neu", "Was kommt zuerst: Daten retten oder die Ausbreitung stoppen?", "Trenne den Rechner vom Netz und informiere die IT-Sicherheit, bevor du etwas wiederherstellst.") }),
+            z => z.Sicher && (!z.EindaemmenErforderlich || (z.Isoliert && z.Gemeldet)), new[] {
+                U("mail", "Anhang einer Phishing-Mail geöffnet", z => { z.Ransomware = true; z.EindaemmenErforderlich = true; }, "defender.isolieren defender.melden defender.neu", "Was kommt zuerst: Daten retten oder die Ausbreitung stoppen?", "Trenne den Rechner vom Netz und informiere die IT-Sicherheit, bevor du etwas wiederherstellst."),
+                U("usb", "Infizierter USB-Stick angesteckt", z => { z.Ransomware = true; z.UsbStick = true; z.EindaemmenErforderlich = true; }, "defender.isolieren defender.melden defender.neu", "Was kommt zuerst: Daten retten oder die Ausbreitung stoppen?", "Trenne den Rechner vom Netz und informiere die IT-Sicherheit, bevor du etwas wiederherstellst.") }),
     };
 }

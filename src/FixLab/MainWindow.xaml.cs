@@ -33,6 +33,12 @@ public partial class MainWindow : Window
             $"Simulierte Störung. Ticket: {sitzung.Ticket.Titel}. {sitzung.Ticket.Text}\nMonitor: {sitzung.Zustand.Bildschirm()}\n"
             + string.Join("\n", sitzung.Protokoll)));
         Starten(Tickets.Alle[0]);
+        var speicher = Fortschritt.StartHinweis;
+        if (speicher != null)
+        {
+            Status.Foreground = B("Gelb");
+            Status.Text = speicher;
+        }
     }
 
     Brush B(string name) => (Brush)FindResource(name);
@@ -319,6 +325,11 @@ public partial class MainWindow : Window
         ListeZeichnen();
         Status.Foreground = B("Gruen");
         Status.Text = $"{new string('★', ergebnis.Sterne)}{new string('☆', 3 - ergebnis.Sterne)}  {ergebnis.Punkte} Punkte. Auswertung mit Anleitung und Workaround ist geöffnet.";
+        if (Fortschritt.LetzterFehler != null)
+        {
+            Status.Foreground = B("Gelb");
+            Status.Text = Fortschritt.LetzterFehler;
+        }
         AuswertungZeigen(ergebnis);
     }
 

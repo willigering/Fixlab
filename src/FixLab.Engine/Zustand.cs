@@ -40,7 +40,7 @@ public sealed class Zustand
     public bool ProgrammHaengt = false, AddInOk = true, OfficeOk = true;
     public bool Adware = false, Ransomware = false;
     /// <summary>Eindämmen und Melden vor dem Wiederherstellen (Ransomware).</summary>
-    public bool Isoliert = false, Gemeldet = false;
+    public bool Isoliert = false, Gemeldet = false, EindaemmenErforderlich = false;
     public bool CmosOk = true, ZeitzoneOk = true, ZeitDienst = true;
     // Funk, Mail, Server, Homeoffice, Laptop
     public bool Flugmodus = false, WlanAdapter = true, RouterWlan = true, WlanPasswortOk = true;
@@ -53,7 +53,7 @@ public sealed class Zustand
     public bool RdpAn = true, RdpFirewall = true, RdpBerechtigt = true;
     public bool NasAn = true, BackupZielVoll = false, BackupKennwortOk = true;
     /// <summary>Eine Datei wurde testweise aus der Sicherung wiederhergestellt.</summary>
-    public bool RestoreGetestet = false;
+    public bool RestoreGetestet = false, RestoreErforderlich = false;
     public bool UsbPortOk = true, HubStrom = true, UsbSparen = false;
     public bool BtAn = true, HeadsetAkku = true, HeadsetFrei = true;
     public bool BrowserCacheOk = true, BrowserErweiterungOk = true, HostsOk = true;
