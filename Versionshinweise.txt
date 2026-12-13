@@ -1,3 +1,11 @@
+FixLab 1.4.0
+
+- Bewertete Fälle (LAN geht Internet nicht, Pop-ups und Ransomware, Datensicherung, Ransomware-Fall): Beim Dokumentieren wählst du den Befund, der die Ursache belegt, und begründest sie in einem Satz. Nach der Reparatur zählt die Gegenprobe. Falsche Wahl, fehlende Begründung und fehlende Gegenprobe kosten Punkte und stehen in der Auswertung.
+- Fall „LAN geht, Internet nicht“ (Drucker erreichbar, Webseiten laden nicht): DNS, Gateway und Proxy lassen sich über Befunde klar trennen. Der Proxy-Hinweis unterscheidet jetzt WinHTTP (netsh winhttp show proxy) vom Proxy der Windows-Einstellungen, den der Browser nutzt. Neu im Terminal: Abfrage der Internet-Einstellungen.
+- Datensicherung: Der Fall gilt erst als gelöst, wenn eine Testwiederherstellung gelingt.
+- Neuer Fall „Dateien verschlüsselt, Lösegeldforderung“ (insgesamt 31 Fälle) mit zwei Ursachen. Bei Ransomware gilt jetzt: erst eindämmen (vom Netz trennen) und melden, dann neu aufsetzen und zurückspielen. Wer zu früh wiederherstellt, verliert Punkte.
+- Speicherort: Ist der globale Lernstand-Ordner nicht erreichbar, zeigt FixLab den lokalen Ersatzpfad. Schreibfehler beim Speichern erscheinen in der Statuszeile. Bei unterschiedlichen Ständen werden beide Versionen in einem Konfliktordner gesichert.
+
 FixLab 1.3.0
 
 - 7 neue Störungsfälle, zusammen 30: Kamera und Mikrofon in Teams, Remotedesktop, fehlgeschlagene Datensicherung, USB-Geräte, Bluetooth-Headset, falsche Webseiteninhalte im Browser und Beamer ohne Bild.

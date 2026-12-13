@@ -25,8 +25,12 @@ public static class Pruefungen
                 Soll(befundVorher != string.Join("|", Teile.Alle.Select(x => x.Befund(heil))), name + ": kein Befund verrät die Ursache");
                 foreach (var id in s.Ursache.Loesung) s.Ausfuehren(Teile.Aktion(id));
                 Soll(t.Behoben(s.Zustand), name + ": die Lösung behebt den Fehler nicht");
-                var e = s.Abschliessen(s.Ursache.Id);
+                if (t.Bewertet) s.Pruefen(Teile.Alle[0]); // Gegenprobe nach der Maßnahme
+                var e = t.Bewertet
+                    ? s.Abschliessen(s.Ursache.Id, s.Ursache.Befund, "Dieser Befund tritt nur bei genau dieser Ursache auf.")
+                    : s.Abschliessen(s.Ursache.Id);
                 Soll(e.Behoben && e.Richtig && e.Punkte == 100 && e.Sterne == 3, name + $": Bewertung {e.Punkte}");
+                if (t.Bewertet) Soll(s.Ursache.Befund != null && t.Ursachen.Select(x => x.Befund).Distinct().Count() == t.Ursachen.Count, name + ": Befunde fehlen oder sind nicht eindeutig");
             }
 
         foreach (var t in Tickets.Alle)
@@ -50,6 +54,44 @@ public static class Pruefungen
         foreach (var t in Tickets.Alle)
             for (int i = 0; i < t.Ursachen.Count; i++)
                 foreach (var b in Terminal.Befehle) Terminal.Ausfuehren(new Sitzung(t, i), b.EndsWith(' ') ? b + "google.de" : b);
+
+        // Proxy: WinHTTP und Browser-Proxy sind verschieden.
+        var proxy = new Sitzung(Tickets.Alle[3], 2);
+        Soll(Text(proxy, "netsh winhttp show proxy").Contains("Direktzugriff"), "Proxy-Fall: WinHTTP muss Direktzugriff zeigen");
+        Soll(Text(proxy, "netsh winhttp show proxy").Contains("Windows-Einstellungen"), "Proxy-Fall: Hinweis auf Browser-Proxy fehlt");
+        Text(proxy, "netsh winhttp reset proxy");
+        Soll(!proxy.Zustand.Internet, "Proxy-Fall: winhttp reset darf den Browser-Proxy nicht beheben");
+        Soll(Text(proxy, "Get-ItemProperty 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings'").Contains("10.0.0.99"), "Proxy-Fall: Browser-Proxy nicht sichtbar");
+        proxy.Ausfuehren(Teile.Aktion("win.proxyaus"));
+        Soll(proxy.Zustand.Internet, "Proxy-Fall: Einstellungen beheben den Fehler nicht");
+
+        // Backup: erst mit gelungener Testwiederherstellung behoben.
+        var bk = new Sitzung(Tickets.Alle.Single(x => x.Id == "t26"), 0);
+        bk.Ausfuehren(Teile.Aktion("nas.ein"));
+        Soll(!bk.Ticket.Behoben(bk.Zustand), "Backup: ohne Testwiederherstellung darf der Fall nicht als behoben gelten");
+        bk.Ausfuehren(Teile.Aktion("backup.restoretest"));
+        Soll(bk.Ticket.Behoben(bk.Zustand), "Backup: nach Testwiederherstellung muss der Fall behoben sein");
+
+        // Ransomware: erst eindämmen und melden, dann wiederherstellen.
+        var rw = new Sitzung(Tickets.Alle.Single(x => x.Id == "t31"), 0);
+        rw.Pruefen(Teile.Alle.Single(x => x.Id == "defender"));
+        rw.Ausfuehren(Teile.Aktion("defender.neu"));
+        Soll(rw.Zustand.Ransomware && rw.Reihenfolgefehler == 1, "Ransomware: Wiederherstellen vor Eindämmen muss scheitern");
+        rw.Ausfuehren(Teile.Aktion("defender.isolieren"));
+        rw.Ausfuehren(Teile.Aktion("defender.neu"));
+        Soll(rw.Zustand.Ransomware, "Ransomware: ohne Meldung darf nicht wiederhergestellt werden");
+        rw.Ausfuehren(Teile.Aktion("defender.melden"));
+        rw.Ausfuehren(Teile.Aktion("defender.neu"));
+        Soll(rw.Ticket.Behoben(rw.Zustand), "Ransomware: nach Eindämmen, Melden und Wiederherstellen muss der Fall behoben sein");
+        var rwe = rw.Abschliessen("mail", rw.Ursache.Befund, "Die Endung .locked kam direkt nach dem Öffnen des Anhangs.");
+        Soll(rwe.Punkte < 100 && rwe.Text.Contains("Wiederherstellen versucht"), "Ransomware: Reihenfolgefehler fehlt in der Bewertung");
+
+        // Bewertung: falscher Befund, keine Begründung, keine Gegenprobe kosten Punkte.
+        var bw = new Sitzung(Tickets.Alle[3], 0);
+        bw.Pruefen(Teile.Alle[0]);
+        foreach (var id in bw.Ursache.Loesung) bw.Ausfuehren(Teile.Aktion(id));
+        var schlecht = bw.Abschliessen("dns", "falscher Befund", "");
+        Soll(schlecht.Punkte == 80 && schlecht.Text.Contains("Gegenprobe") && schlecht.Text.Contains("Begründung"), "Bewertung der Diagnose: Abzüge falsch " + schlecht.Punkte);
 
         var teuer = new Sitzung(Tickets.Alle[0], 0);
         teuer.Ausfuehren(Teile.Aktion("netzteil.neu"));

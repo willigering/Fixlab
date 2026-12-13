@@ -7,6 +7,8 @@ public sealed record Ursache(string Id, string Name, Action<Zustand> Einbauen, s
     public string Anleitung { get; init; } = "";
     /// <summary>Notlösung, mit der der Benutzer sofort weiterarbeiten kann, bis die Reparatur möglich ist.</summary>
     public string Workaround { get; init; }
+    /// <summary>Der Befund, der diese Ursache belegt (nur bei bewerteten Fällen).</summary>
+    public string Befund { get; init; }
 }
 
 public sealed record Ticket(string Id, string Titel, string Stufe, string Melder, string Text, string Ziel,
@@ -14,6 +16,8 @@ public sealed record Ticket(string Id, string Titel, string Stufe, string Melder
 {
     /// <summary>Dringender Fall: erst der Workaround, damit der Benutzer weiterarbeiten kann, dann die Reparatur.</summary>
     public bool Dringend { get; init; }
+    /// <summary>Bewerteter Fall: Befund vor der Maßnahme wählen, Ursache begründen, nach der Reparatur gegenprüfen.</summary>
+    public bool Bewertet { get; init; }
 }
 
 public static class Tickets
@@ -21,14 +25,18 @@ public static class Tickets
     static Ursache U(string id, string name, Action<Zustand> e, string loesung, string h1, string h2)
         => new(id, name, e, loesung.Split(' '), h1, h2);
 
-    static readonly HashSet<string> DringendeFaelle = new() { "t1", "t5", "t9", "t15", "t16", "t17", "t18", "t23", "t24", "t30" };
+    static readonly HashSet<string> DringendeFaelle = new() { "t1", "t5", "t9", "t15", "t16", "t17", "t18", "t23", "t24", "t30", "t31" };
+
+    static readonly HashSet<string> BewerteteFaelle = new() { "t4", "t16", "t26", "t31" };
 
     /// <summary>Alle Fälle mit Lösungsanleitung und Workaround aus <see cref="Loesungen"/>.</summary>
     static IReadOnlyList<Ticket> alle;
     public static IReadOnlyList<Ticket> Alle => alle ??= Roh.Select(t => t with
     {
         Dringend = DringendeFaelle.Contains(t.Id),
-        Ursachen = t.Ursachen.Select(u => Loesungen.Zu(t.Id, u.Id) is var l ? u with { Anleitung = l.Anleitung, Workaround = l.Workaround } : u).ToList(),
+        Bewertet = BewerteteFaelle.Contains(t.Id),
+        Ursachen = t.Ursachen.Select(u => Loesungen.Zu(t.Id, u.Id) is var l
+            ? u with { Anleitung = l.Anleitung, Workaround = l.Workaround, Befund = Befunde.Zu(t.Id, u.Id) } : u).ToList(),
     }).ToList();
 
     static IReadOnlyList<Ticket> Roh { get; } = new Ticket[]
@@ -59,7 +67,7 @@ public static class Tickets
             z => z.Internet, new[] {
                 U("dns", "Falscher DNS-Server eingetragen", z => { z.DnsManuell = true; z.FesterDns = "192.168.178.99"; }, "win.dnsauto", "Prüfe von unten nach oben: Router, Internet-IP, Name.", "Wenn ping 8.8.8.8 geht, aber ping google.de nicht, liegt es an den Namen."),
                 U("gateway", "Falsches Standardgateway", z => { z.IpAutomatisch = false; z.FestesGateway = "192.168.178.254"; }, "win.ipauto", "Das eigene Netz funktioniert. Wie kommt ein Paket hinaus?", "Vergleiche das Gateway aus ipconfig mit der Adresse des Routers."),
-                U("proxy", "Falscher Proxy eingetragen", z => z.Proxy = "10.0.0.99:8080", "win.proxyaus", "ping geht, der Browser nicht?", "Sieh nach, ob ein Proxy eingetragen ist: netsh winhttp show proxy."),
+                U("proxy", "Falscher Proxy in den Browser-Einstellungen", z => { z.Proxy = "10.0.0.99:8080"; z.ProxyNurBrowser = true; }, "win.proxyaus", "ping geht, der Browser nicht?", "Der Browser nutzt die Proxy-Einstellung der Windows-Einstellungen. WinHTTP (netsh winhttp show proxy) kann davon abweichen, prüfe beides."),
                 U("wan", "WAN-Kabel am Router lose", z => z.WanKabel = false, "router.wan", "Wie weit kommt tracert?", "Sieh dir die Lampen und Kabel am Router an."),
                 U("anbieter", "Störung beim Internetanbieter", z => z.AnbieterOk = false, "router.anbieter", "Wie weit kommt tracert?", "Router und Kabel sind in Ordnung, die Internet-Lampe nicht.") }),
         new("t5", "Gar kein Netz", "mittel", "Frau Aydin, Personal",
@@ -138,7 +146,7 @@ public static class Tickets
             "„Seit gestern springen ständig Fenster auf und mein Browser öffnet eine fremde Seite.“", "Der Rechner ist sauber und läuft ohne Pop-ups.",
             z => z.Sicher, new[] {
                 U("adware", "Adware durch Programm-Installation", z => z.Adware = true, "defender.scan", "Was sagt der Virenschutz über den Rechner?", "Mach einen Scan und sieh dir die Funde an."),
-                U("ransom", "Verschlüsselungstrojaner (Ransomware)", z => z.Ransomware = true, "defender.neu", "Sieh dir den Desktop und die Dateien genau an.", "Die Dateien sind verschlüsselt. Ein Scan reicht hier nicht.") }),
+                U("ransom", "Verschlüsselungstrojaner (Ransomware)", z => z.Ransomware = true, "defender.isolieren defender.melden defender.neu", "Sieh dir den Desktop und die Dateien genau an.", "Die Dateien sind verschlüsselt. Ein Scan reicht hier nicht.") }),
         new("t17", "Laufwerk S: nicht erreichbar", "mittel", "Herr Winter, Vertrieb",
             "„Alle Kundendaten liegen auf S:, und das zeigt nur ein rotes Kreuz.“", "Das Netzlaufwerk S: lässt sich öffnen.",
             z => z.Laufwerk, new[] {
@@ -194,11 +202,11 @@ public static class Tickets
                 U("firewall", "Firewall blockiert Port 3389", z => z.RdpFirewall = false, "rdp.firewall", "Der Dienst ist an, es kommt trotzdem keine Verbindung.", "Prüfe die Firewall-Regeln des Zielrechners."),
                 U("gruppe", "Benutzer nicht in der Gruppe Remotedesktopbenutzer", z => z.RdpBerechtigt = false, "rdp.gruppe", "Die Verbindung steht kurz, dann scheitert die Anmeldung.", "Lies die Meldung bei der Anmeldung genau.") }),
         new("t26", "Datensicherung schlägt fehl", "mittel", "Frau Neumann, Buchhaltung",
-            "„Seit drei Nächten meldet die Sicherung einen Fehler. Ich hätte gern wieder ein sauberes Backup.“", "Die Sicherung läuft erfolgreich durch.",
-            z => z.Backup, new[] {
-                U("nas", "NAS ohne Strom", z => z.NasAn = false, "nas.ein", "Lies das Sicherungsprotokoll. Ist das Ziel überhaupt da?", "Sieh dir das Gerät im Büro an."),
-                U("voll", "Sicherungsziel ist voll", z => z.BackupZielVoll = true, "backup.aufraeumen", "Das Ziel ist erreichbar. Passt die Sicherung noch hinein?", "Das Protokoll nennt den freien Platz."),
-                U("kennwort", "Kennwort des Sicherungskontos geändert", z => z.BackupKennwortOk = false, "backup.kennwort", "Das Ziel ist erreichbar und hat Platz. Wer lässt die Sicherung nicht herein?", "Lies die Fehlermeldung im Protokoll genau.") }),
+            "„Seit drei Nächten meldet die Sicherung einen Fehler. Ich hätte gern wieder ein sauberes Backup.“", "Die Sicherung läuft erfolgreich durch und eine Testwiederherstellung gelingt.",
+            z => z.Backup && (!z.RestoreErforderlich || z.RestoreGetestet), new[] {
+                U("nas", "NAS ohne Strom", z => { z.NasAn = false; z.RestoreErforderlich = true; }, "nas.ein backup.restoretest", "Lies das Sicherungsprotokoll. Ist das Ziel überhaupt da?", "Sieh dir das Gerät im Büro an."),
+                U("voll", "Sicherungsziel ist voll", z => { z.BackupZielVoll = true; z.RestoreErforderlich = true; }, "backup.aufraeumen backup.restoretest", "Das Ziel ist erreichbar. Passt die Sicherung noch hinein?", "Das Protokoll nennt den freien Platz."),
+                U("kennwort", "Kennwort des Sicherungskontos geändert", z => { z.BackupKennwortOk = false; z.RestoreErforderlich = true; }, "backup.kennwort backup.restoretest", "Das Ziel ist erreichbar und hat Platz. Wer lässt die Sicherung nicht herein?", "Lies die Fehlermeldung im Protokoll genau.") }),
         new("t27", "USB-Geräte werden nicht erkannt", "leicht", "Herr Böhm, Lager",
             "„Mein Scanner reagiert nicht mehr, und ein Stick wird auch nicht gefunden.“", "Die USB-Geräte werden erkannt.",
             z => z.Usb, new[] {
@@ -223,5 +231,10 @@ public static class Tickets
                 U("modus", "Anzeigemodus nur PC-Bildschirm", z => z.BeamerModusOk = false, "beamer.modus", "Der Beamer hat Strom und das Kabel steckt. Wie verteilt Windows das Bild?", "Drücke Win+P."),
                 U("kabel", "Adapter am Laptop locker", z => z.BeamerKabelOk = false, "beamer.kabel", "Der Beamer meldet keine Quelle. Folge dem Bild nach hinten.", "Prüfe den Adapter am Laptop."),
                 U("quelle", "Beamer auf falschem Eingang", z => z.BeamerQuelleOk = false, "beamer.quelle", "Der Beamer läuft und meldet etwas.", "Vergleiche den gewählten Eingang mit dem Anschluss.") }),
+        new("t31", "Dateien verschlüsselt, Lösegeldforderung", "schwer", "Frau Albrecht, Personalabteilung",
+            "„Auf meinem Desktop liegt eine Forderung, und alle Dokumente heißen jetzt .locked. Ich habe nichts mehr angefasst.“", "Der Rechner ist eingedämmt, gemeldet und sauber neu aufgesetzt.",
+            z => z.Sicher && (!z.EindaemmenErforderlich || (z.Isoliert && z.Gemeldet)), new[] {
+                U("mail", "Anhang einer Phishing-Mail geöffnet", z => { z.Ransomware = true; z.EindaemmenErforderlich = true; }, "defender.isolieren defender.melden defender.neu", "Was kommt zuerst: Daten retten oder die Ausbreitung stoppen?", "Trenne den Rechner vom Netz und informiere die IT-Sicherheit, bevor du etwas wiederherstellst."),
+                U("usb", "Infizierter USB-Stick angesteckt", z => { z.Ransomware = true; z.UsbStick = true; z.EindaemmenErforderlich = true; }, "defender.isolieren defender.melden defender.neu", "Was kommt zuerst: Daten retten oder die Ausbreitung stoppen?", "Trenne den Rechner vom Netz und informiere die IT-Sicherheit, bevor du etwas wiederherstellst.") }),
     };
 }

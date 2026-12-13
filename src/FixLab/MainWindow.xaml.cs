@@ -1,5 +1,6 @@
 using System.IO;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -32,6 +33,12 @@ public partial class MainWindow : Window
             $"Simulierte Störung. Ticket: {sitzung.Ticket.Titel}. {sitzung.Ticket.Text}\nMonitor: {sitzung.Zustand.Bildschirm()}\n"
             + string.Join("\n", sitzung.Protokoll)));
         Starten(Tickets.Alle[0]);
+        var speicher = Fortschritt.StartHinweis;
+        if (speicher != null)
+        {
+            Status.Foreground = B("Gelb");
+            Status.Text = speicher;
+        }
     }
 
     Brush B(string name) => (Brush)FindResource(name);
@@ -304,13 +311,25 @@ public partial class MainWindow : Window
             return;
         }
         var (fenster, auswahl, melden) = Abschlussfenster();
-        melden.Click += (_, _) => { if (auswahl.SelectedItem != null) fenster.DialogResult = true; };
+        var bewertet = sitzung.Ticket.Bewertet;
+        melden.Click += (_, _) =>
+        {
+            if (auswahl.SelectedItem == null) return;
+            if (bewertet && (befundAuswahl?.SelectedItem == null)) return;
+            fenster.DialogResult = true;
+        };
         if (fenster.ShowDialog() != true) return;
-        var ergebnis = sitzung.Abschliessen(sitzung.Ticket.Ursachen[auswahl.SelectedIndex].Id);
+        var ergebnis = sitzung.Abschliessen(sitzung.Ticket.Ursachen[auswahl.SelectedIndex].Id,
+            befundAuswahl?.SelectedItem as string, begruendungFeld?.Text);
         fortschritt.Merken(sitzung.Ticket.Id, ergebnis.Punkte);
         ListeZeichnen();
         Status.Foreground = B("Gruen");
         Status.Text = $"{new string('★', ergebnis.Sterne)}{new string('☆', 3 - ergebnis.Sterne)}  {ergebnis.Punkte} Punkte. Auswertung mit Anleitung und Workaround ist geöffnet.";
+        if (Fortschritt.LetzterFehler != null)
+        {
+            Status.Foreground = B("Gelb");
+            Status.Text = Fortschritt.LetzterFehler;
+        }
         AuswertungZeigen(ergebnis);
     }
 
@@ -344,8 +363,13 @@ public partial class MainWindow : Window
         fenster.ShowDialog();
     }
 
+    ListBox befundAuswahl;
+    TextBox begruendungFeld;
+
     (Window, ListBox, Button) Abschlussfenster()
     {
+        befundAuswahl = null;
+        begruendungFeld = null;
         var fenster = new Window
         {
             Title = "Ticket dokumentieren", Owner = this, Width = 460, SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.NoResize,
@@ -357,6 +381,17 @@ public partial class MainWindow : Window
         var auswahl = new ListBox { Background = B("Karte"), Foreground = B("TextHell"), BorderBrush = B("Rand"), Margin = new Thickness(0, 0, 0, 12) };
         foreach (var u in sitzung.Ticket.Ursachen) auswahl.Items.Add(u.Name);
         inhalt.Children.Add(auswahl);
+        if (sitzung.Ticket.Bewertet)
+        {
+            inhalt.Children.Add(new TextBlock { Text = "Welcher Befund belegt die Ursache?", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 6) });
+            befundAuswahl = new ListBox { Background = B("Karte"), Foreground = B("TextHell"), BorderBrush = B("Rand"), Margin = new Thickness(0, 0, 0, 12) };
+            foreach (var b in sitzung.BefundOptionen.OrderBy(_ => zufall.Next())) befundAuswahl.Items.Add(b);
+            inhalt.Children.Add(befundAuswahl);
+            inhalt.Children.Add(new TextBlock { Text = "Begründe kurz: Warum belegt dieser Befund die Ursache?", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 6) });
+            begruendungFeld = new TextBox { Height = 60, TextWrapping = TextWrapping.Wrap, AcceptsReturn = true, Background = B("Karte"), Foreground = B("TextHell"), BorderBrush = B("Rand"), Margin = new Thickness(0, 0, 0, 12) };
+            AutomationProperties.SetName(begruendungFeld, "Begründung der Ursache");
+            inhalt.Children.Add(begruendungFeld);
+        }
         var melden = new Button { Style = (Style)FindResource("AkzentKnopf"), Content = "Dokumentieren", HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0), IsDefault = true };
         inhalt.Children.Add(melden);
         fenster.Content = inhalt;

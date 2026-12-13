@@ -31,7 +31,7 @@ public static class Loesungen
         // t4 LAN geht, Internet nicht
         ["t4/dns"] = L("1. ipconfig /all: der DNS-Server passt nicht zum Router.\n2. Netzwerkeinstellungen öffnen und „DNS automatisch beziehen“ wählen.\n3. ipconfig /flushdns und neu testen.", "Als DNS-Server vorübergehend 8.8.8.8 eintragen."),
         ["t4/gateway"] = L("1. ipconfig: Das Standardgateway stimmt nicht mit der Adresse des Routers überein.\n2. IP-Adresse automatisch beziehen.\n3. ipconfig /renew.", null),
-        ["t4/proxy"] = L("1. netsh winhttp show proxy: ein Proxy ist eingetragen.\n2. netsh winhttp reset proxy.\n3. Browser neu starten.", null),
+        ["t4/proxy"] = L("1. Windows-Einstellungen, Netzwerk und Internet, Proxy öffnen: Ein Proxyserver ist manuell eingetragen (der Browser nutzt diese Einstellung).\n2. Zum Vergleich netsh winhttp show proxy ansehen: WinHTTP kann abweichen und ist hier auf Direktzugriff.\n3. Den manuellen Proxy ausschalten und den Browser neu starten.", "Den Browser testweise mit einem anderen Profil oder einem Gerät ohne Proxy öffnen."),
         ["t4/wan"] = L("1. Am Router die Internet-Lampe prüfen.\n2. WAN-Kabel fest in den WAN-Anschluss stecken.\n3. Router abwarten.", "Mit dem Handy als Hotspot arbeiten, bis die Leitung wieder da ist."),
         ["t4/anbieter"] = L("1. Router und Kabel prüfen: alles in Ordnung.\n2. Beim Anbieter die Störung melden, Kundennummer bereithalten.\n3. Auf die Entstörung warten.", "Mit dem Handy als Hotspot arbeiten."),
         // t5 Gar kein Netz
@@ -139,6 +139,9 @@ public static class Loesungen
         ["t29/cache"] = L("1. Strg+Umschalt+Entf drücken.\n2. Cache und Cookies löschen.\n3. Seite neu laden.", "Die Seite im privaten Fenster öffnen."),
         ["t29/erweiterung"] = L("1. Browser, „Erweiterungen“ öffnen.\n2. Die störende Erweiterung entfernen.\n3. Seite neu laden.", "Die Seite im privaten Fenster öffnen."),
         ["t29/hosts"] = L("1. Editor als Administrator öffnen.\n2. Die Datei hosts bearbeiten und den fremden Eintrag löschen.\n3. Mit ipconfig /flushdns den Namenscache leeren.", null),
+        // t31 Ransomware
+        ["t31/mail"] = L("1. Nicht zahlen und nichts mehr öffnen.\n2. Eindämmen: Netzwerkkabel ziehen und WLAN ausschalten, den Rechner eingeschaltet lassen.\n3. Melden: IT-Sicherheit und Datenschutz informieren, die Lösegeldforderung fotografieren.\n4. Erst danach neu aufsetzen und Daten aus einem geprüften Backup zurückspielen.\n5. Passwörter von einem sauberen Gerät aus ändern.", "Ersatzgerät bereitstellen und Passwörter von einem sauberen Gerät aus ändern."),
+        ["t31/usb"] = L("1. Nicht zahlen, den Stick abziehen und beiseitelegen (Beweis).\n2. Eindämmen: Netzwerkkabel ziehen, WLAN aus.\n3. Melden: IT-Sicherheit und Datenschutz informieren.\n4. Erst danach neu aufsetzen und aus einem geprüften Backup wiederherstellen.", "Ersatzgerät bereitstellen. Den Stick nicht an anderen Rechnern ausprobieren."),
         // t30 Beamer
         ["t30/modus"] = L("1. Windows-Taste und P drücken.\n2. „Duplizieren“ wählen.", "Die Präsentation als PDF auf einem USB-Stick mitnehmen und am Raum-PC öffnen."),
         ["t30/kabel"] = L("1. Den Adapter am Laptop fest einstecken.\n2. Win+P: Duplizieren wählen.", "Die Präsentation als PDF auf einem USB-Stick mitnehmen und am Raum-PC öffnen."),

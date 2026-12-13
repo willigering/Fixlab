@@ -116,7 +116,7 @@ public static class Teile
                 A("win.treiber", "Treiber neu installieren", z => z.NicTreiber = true, "Der Treiber ist installiert.", 0, true),
                 A("win.ipauto", "IP-Adresse automatisch beziehen", z => { z.IpAutomatisch = true; z.DnsManuell = false; }, "IP und DNS kommen jetzt per DHCP.", 0, true),
                 A("win.dnsauto", "DNS automatisch beziehen", z => { z.DnsManuell = false; if (!z.IpAutomatisch) z.FesterDns = Zustand.RouterIp; }, "DNS-Server wird automatisch bezogen.", 0, true),
-                A("win.proxyaus", "Proxy ausschalten", z => z.Proxy = "", "Der Proxy ist aus.", 0, true) }),
+                A("win.proxyaus", "Proxy ausschalten", z => { z.Proxy = ""; z.ProxyNurBrowser = false; }, "Der Proxy ist aus.", 0, true) }),
         new("drucker", "Drucker", "Drucker", "Display ansehen",
             z => !z.DruckerAn ? "Das Display ist dunkel."
                 : z.Papierstau ? "Display: Papierstau in Fach 1." : $"Display: Bereit. IP-Adresse {Zustand.DruckerIp}.",
@@ -251,7 +251,10 @@ public static class Teile
                 : "Keine Bedrohungen, Virendefinitionen von heute.",
             new[] {
                 A("defender.scan", "Vollständigen Scan starten und bereinigen", z => z.Adware = false, "Der Scan hat die Adware entfernt und den Browser zurückgesetzt.", 0, true),
-                A("defender.neu", "Vom Netz trennen, neu aufsetzen und Daten aus dem Backup zurückspielen", z => { z.Ransomware = false; z.Adware = false; }, "Der Rechner ist neu aufgesetzt, die Daten kommen aus dem Backup.") }),
+                A("defender.isolieren", "Eindämmen: Netzwerkkabel ziehen, WLAN aus, Rechner eingeschaltet lassen", z => z.Isoliert = true, "Der Rechner ist vom Netz getrennt. Die Verschlüsselung kann sich nicht mehr auf Freigaben ausbreiten."),
+                A("defender.melden", "Melden: IT-Sicherheit und Datenschutz informieren, Lösegeldforderung sichern", z => z.Gemeldet = true, "Die IT-Sicherheit ist informiert, die Lösegeldforderung ist als Beweis gesichert."),
+                A("defender.neu", "Neu aufsetzen und Daten aus dem Backup zurückspielen", z => { if (z.Isoliert && z.Gemeldet) { z.Ransomware = false; z.Adware = false; } },
+                    "Der Rechner wird neu aufgesetzt, die Daten kommen aus dem geprüften Backup.") }),
         new("dateiserver", "Dateiserver FS01", "Server", "Server ansehen",
             z => Ja(z.ServerOk, "FS01 antwortet, die Freigabe \\\\FS01\\Daten ist online.", "FS01 antwortet nicht auf Ping, die Statuslampe am Server ist rot."),
             new[] { A("server.neustart", "Server neu starten (Administrator)", z => z.ServerOk = true, "FS01 ist neu gestartet, die Freigaben sind wieder online.") }),
@@ -313,10 +316,13 @@ public static class Teile
                 : !z.NasAn ? "Sicherung fehlgeschlagen: Das Ziel \\\\NAS\\Backup ist nicht erreichbar."
                 : z.BackupZielVoll ? "Sicherung fehlgeschlagen: Auf dem Ziel sind nur noch 0,2 GB frei, die Sicherung braucht 30 GB."
                 : !z.BackupKennwortOk ? "Sicherung fehlgeschlagen: „Anmeldung am Ziel abgelehnt.“ Das Kennwort des Sicherungskontos wurde geändert."
-                : "Letzte Sicherung: heute 02:00 Uhr, erfolgreich.",
+                : z.RestoreGetestet ? "Letzte Sicherung: heute 02:00 Uhr, erfolgreich. Testwiederherstellung: Datei „Vertrag.docx“ wurde zurückgeholt und lässt sich öffnen."
+                : "Letzte Sicherung: heute 02:00 Uhr, erfolgreich. Eine Testwiederherstellung wurde noch nicht gemacht.",
             new[] {
                 A("backup.aufraeumen", "Alte Sicherungen löschen", z => z.BackupZielVoll = false, "Alte Sicherungen sind gelöscht, 400 GB sind frei.", 0, true),
-                A("backup.kennwort", "Kennwort des Sicherungskontos eintragen", z => z.BackupKennwortOk = true, "Das Kennwort ist neu eingetragen.", 0, true) }),
+                A("backup.kennwort", "Kennwort des Sicherungskontos eintragen", z => z.BackupKennwortOk = true, "Das Kennwort ist neu eingetragen.", 0, true),
+                A("backup.restoretest", "Testwiederherstellung: eine Datei aus der Sicherung zurückholen und öffnen", z => { if (z.Backup) z.RestoreGetestet = true; },
+                    "Testwiederherstellung versucht: Gelingt sie, steht die Sicherung wirklich.", 0, true) }),
         new("usbport", "USB-Anschluss", "Gehäuse", "Gerät an einem anderen Anschluss testen",
             z => Ja(z.UsbPortOk, "Das Gerät wird an allen Anschlüssen erkannt.", "Am vorderen Anschluss passiert nichts, an einem anderen Anschluss wird das Gerät erkannt."),
             new[] { A("usb.port", "Anderen Anschluss benutzen", z => z.UsbPortOk = true, "Das Gerät steckt am funktionierenden Anschluss.") }),
