@@ -13,6 +13,10 @@ public sealed class Sitzung
     public int Hinweise { get; private set; }
     public int Pruefungen { get; private set; }
     public bool BlindRepariert { get; private set; }
+    /// <summary>Wiederherstellen versucht, bevor eingedämmt und gemeldet war (Ransomware).</summary>
+    public int Reihenfolgefehler { get; private set; }
+    /// <summary>Prüfungen und Befehle, die nach der ersten Maßnahme stattfanden (Gegenprobe).</summary>
+    public int Gegenproben { get; private set; }
     public List<string> Protokoll { get; } = new();
     bool repariert;
 
@@ -33,6 +37,7 @@ public sealed class Sitzung
     public string Pruefen(Teil teil)
     {
         Pruefungen++;
+        if (repariert) Gegenproben++;
         var befund = teil.Befund(Zustand);
         Protokoll.Add($"Geprüft: {teil.Name} – {befund.Replace("\n", " ")}");
         return befund;
@@ -42,6 +47,7 @@ public sealed class Sitzung
     public void Diagnose(string befehl)
     {
         Pruefungen++;
+        if (repariert) Gegenproben++;
         Protokoll.Add("Befehl: " + befehl);
     }
 
@@ -50,6 +56,12 @@ public sealed class Sitzung
         if (a.BrauchtWindows && !Zustand.Windows) return "Dafür muss Windows laufen.";
         if (!repariert && Pruefungen == 0) BlindRepariert = true;
         repariert = true;
+        if (a.Id == "defender.neu" && !(Zustand.Isoliert && Zustand.Gemeldet))
+        {
+            Reihenfolgefehler++;
+            Protokoll.Add("Gemacht: " + a.Text + " (zu früh: erst eindämmen und melden)");
+            return "Nicht so schnell: Erst den Rechner vom Netz trennen und die IT-Sicherheit melden. Sonst breitet sich die Verschlüsselung aus und Beweise gehen verloren.";
+        }
         if (a.Kosten > 0)
         {
             Kosten += a.Kosten;
@@ -67,10 +79,35 @@ public sealed class Sitzung
             : $"Ursache: {Ursache.Name}. Lösung: {Teile.Aktion(Ursache.Loesung[0]).Text}.";
     }
 
-    public int Punkte(bool richtig) => Math.Max(0, 100 - 15 * UnnoetigeKaeufe - 10 * Hinweise - (BlindRepariert ? 10 : 0) - (richtig ? 0 : 20));
+    public int Punkte(bool richtig) => Math.Max(0, 100 - 15 * UnnoetigeKaeufe - 10 * Hinweise - (BlindRepariert ? 10 : 0) - (richtig ? 0 : 20) - 15 * Reihenfolgefehler - AbzugBewertung);
 
-    public Ergebnis Abschliessen(string ursacheId)
+    int AbzugBewertung { get; set; }
+
+    /// <summary>Auswahl des relevanten Befunds: die Befunde aller Ursachen dieses Falls.</summary>
+    public IReadOnlyList<string> BefundOptionen => Ticket.Ursachen.Select(u => u.Befund).Where(b => b != null).ToList();
+
+    public Ergebnis Abschliessen(string ursacheId) => Abschliessen(ursacheId, null, null);
+
+    /// <summary>
+    /// Bei bewerteten Fällen zählen zusätzlich der gewählte relevante Befund, eine Begründung der Ursache und die Gegenprobe nach der Maßnahme.
+    /// </summary>
+    public Ergebnis Abschliessen(string ursacheId, string befund, string begruendung)
     {
+        AbzugBewertung = 0;
+        var bewertung = new List<string>();
+        if (Ticket.Bewertet)
+        {
+            bool befundRichtig = befund != null && befund == Ursache.Befund;
+            if (!befundRichtig) { AbzugBewertung += 10; bewertung.Add("Relevanter Befund: nicht der, der die Ursache belegt (−10). Belegt wird sie durch: " + Ursache.Befund); }
+            else bewertung.Add("Relevanter Befund: richtig gewählt.");
+            if (BlindRepariert) bewertung.Add("Der Befund wurde nicht vor der Maßnahme erhoben (siehe Abzug für Reparieren ohne Prüfen).");
+            if (string.IsNullOrWhiteSpace(begruendung) || begruendung.Trim().Length < 15)
+            { AbzugBewertung += 5; bewertung.Add("Begründung der Ursache fehlt oder ist zu kurz (−5): Schreibe, warum dieser Befund diese Ursache belegt."); }
+            else bewertung.Add("Begründung: " + begruendung.Trim());
+            if (Gegenproben == 0)
+            { AbzugBewertung += 5; bewertung.Add("Keine Gegenprobe nach der Maßnahme (−5): Prüfe nach der Reparatur noch einmal, ob das Problem wirklich weg ist."); }
+            else bewertung.Add("Gegenprobe nach der Maßnahme: durchgeführt.");
+        }
         if (!Ticket.Behoben(Zustand))
             return new(false, false, 0, Kosten, 0, "Der Test schlägt noch fehl. Das Ziel ist: " + Ticket.Ziel);
         bool richtig = ursacheId == Ursache.Id;
@@ -80,6 +117,8 @@ public sealed class Sitzung
         if (UnnoetigeKaeufe > 0) zeilen.Add($"Unnötig gekaufte Teile: {UnnoetigeKaeufe} (je −15).");
         if (Hinweise > 0) zeilen.Add($"Hinweise genutzt: {Hinweise} (je −10).");
         if (BlindRepariert) zeilen.Add("Repariert, ohne vorher etwas zu prüfen (−10).");
+        if (Reihenfolgefehler > 0) zeilen.Add($"Wiederherstellen versucht, bevor eingedämmt und gemeldet war: {Reihenfolgefehler} (je −15).");
+        if (bewertung.Count > 0) zeilen.Add("\nBewertung der Diagnose:\n" + string.Join("\n", bewertung));
         zeilen.Add($"Materialkosten: {Kosten} €.");
         if (Ursache.Workaround != null)
             zeilen.Add((Ticket.Dringend ? "\nDRINGEND – Workaround, damit der Benutzer sofort weiterarbeiten kann:\n" : "\nWorkaround bis zur Reparatur:\n") + Ursache.Workaround);

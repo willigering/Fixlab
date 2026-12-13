@@ -11,7 +11,7 @@ public static class Terminal
     public static readonly string[] Befehle =
     {
         "hilfe", "cls", "hostname", "whoami", "ipconfig", "ipconfig /all", "ipconfig /release", "ipconfig /renew", "ipconfig /flushdns",
-        "ping ", "tracert ", "nslookup ", "netsh winhttp show proxy", "netsh winhttp reset proxy",
+        "ping ", "tracert ", "nslookup ", "netsh winhttp show proxy", "netsh winhttp reset proxy", "Get-ItemProperty 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings'",
         "netsh interface ip set address \"Ethernet\" dhcp", "netsh interface ip set dns \"Ethernet\" dhcp",
         "systeminfo", "Get-NetAdapter", "Enable-NetAdapter -Name \"Ethernet\"", "Get-PhysicalDisk",
         "Get-Printer", "Get-PrintJob", "Remove-PrintJob", "Get-Service spooler", "Start-Service spooler",
@@ -63,12 +63,23 @@ public static class Terminal
                 if (rest == "winhttp show proxy")
                 {
                     Z(""); Z("Aktuelle WinHTTP-Proxyeinstellungen:"); Z("");
-                    Z(z.Proxy == "" ? "    Direktzugriff (kein Proxyserver)." : "    Proxyserver:  " + z.Proxy);
+                    Z(z.Proxy == "" || z.ProxyNurBrowser ? "    Direktzugriff (kein Proxyserver)." : "    Proxyserver:  " + z.Proxy);
+                    Z(""); Z("Hinweis: Das ist nur WinHTTP (Systemdienste). Browser und viele Apps nutzen die Proxy-Einstellung der");
+                    Z("Windows-Einstellungen (Netzwerk und Internet, Proxy), die hier nicht erscheint.");
                 }
-                else if (rest == "winhttp reset proxy") { diagnose = false; Tun("win.proxyaus"); Z("Direktzugriff (kein Proxyserver).", 200); }
+                else if (rest == "winhttp reset proxy")
+                {
+                    diagnose = false;
+                    if (!z.ProxyNurBrowser) Tun("win.proxyaus");
+                    Z("Direktzugriff (kein Proxyserver).", 200);
+                }
                 else if (rest.StartsWith("interface ip set address") && rest.EndsWith("dhcp")) { diagnose = false; Tun("win.ipauto"); Z("", 700); }
                 else if (rest.StartsWith("interface ip set dns") && rest.EndsWith("dhcp")) { diagnose = false; Tun("win.dnsauto"); Z("", 700); }
                 else Z("Der folgende Befehl wurde nicht gefunden: " + string.Join(" ", teile.Skip(1)) + ".");
+                break;
+            case "get-itemproperty" when rest.Contains("internet settings"):
+                Z(""); Z("ProxyEnable : " + (z.Proxy == "" ? "0" : "1"));
+                Z("ProxyServer : " + z.Proxy);
                 break;
             case "systeminfo":
                 Z("", 900); Z("Hostname:                      AZUBI-PC07");
